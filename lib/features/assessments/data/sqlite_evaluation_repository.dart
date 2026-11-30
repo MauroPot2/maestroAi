@@ -1,0 +1,40 @@
+import '../../../core/database/demo_database.dart';
+import '../domain/evaluation.dart';
+import '../domain/rubric.dart';
+import 'evaluation_repository.dart';
+
+class SqliteEvaluationRepository implements EvaluationRepository {
+  SqliteEvaluationRepository(this.database);
+  final DemoDatabase database;
+
+  @override
+  List<PeriodicEvaluation> all() => database.db.select('SELECT * FROM evaluations ORDER BY student_id, subject, period').map((r) => PeriodicEvaluation(
+    studentId: r['student_id'] as String, subject: r['subject'] as String,
+    period: EvaluationPeriod.values.byName(r['period'] as String),
+    judgment: SyntheticJudgment.values.byName(r['judgment'] as String),
+    rubricId: r['rubric_id'] as String, rubricVersion: r['rubric_version'] as int,
+    descriptor: r['descriptor'] as String,
+  )).toList(growable: false);
+
+  @override
+  void save(PeriodicEvaluation e) {
+    database.db.execute("""
+      INSERT INTO evaluations VALUES (?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(student_id, subject, period) DO UPDATE SET
+      judgment=excluded.judgment, rubric_id=excluded.rubric_id,
+      rubric_version=excluded.rubric_version, descriptor=excluded.descriptor
+    """, [e.studentId, e.subject, e.period.name, e.judgment.name, e.rubricId, e.rubricVersion, e.descriptor]);
+  }
+
+  @override
+  List<LearningEvidence> evidence() => database.db.select('SELECT * FROM evidence ORDER BY id DESC').map((r) => LearningEvidence(
+    studentId: r['student_id'] as String, subject: r['subject'] as String,
+    observation: r['observation'] as String, recordedAt: DateTime.parse(r['recorded_at'] as String),
+  )).toList(growable: false);
+
+  @override
+  void addEvidence(LearningEvidence item) {
+    database.db.execute('INSERT INTO evidence(student_id, subject, observation, recorded_at) VALUES (?, ?, ?, ?)',
+      [item.studentId, item.subject, item.observation, item.recordedAt.toUtc().toIso8601String()]);
+  }
+}

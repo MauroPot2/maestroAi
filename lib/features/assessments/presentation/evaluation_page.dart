@@ -40,7 +40,7 @@ class _EvaluationPageState extends ConsumerState<EvaluationPage> {
     return Scaffold(
       appBar: AppBar(title: const Text('Valutazioni dimostrative'), leading: BackButton(onPressed: () => context.go('/'))),
       body: ListView(padding: const EdgeInsets.all(24), children: [
-        const Text('Solo dati fittizi. I dati vengono persi alla chiusura dell’app.'),
+        const Text('Solo dati fittizi. L’archivio dimostrativo locale non è cifrato: non inserire dati reali.'),
         const SizedBox(height: 16),
         DropdownButton<String>(value: classId, isExpanded: true,
           items: [for (final c in classes) DropdownMenuItem(value: c.id, child: Text(c.label))],
@@ -57,8 +57,12 @@ class _EvaluationPageState extends ConsumerState<EvaluationPage> {
           decoration: const InputDecoration(labelText: 'Osservazione fittizia')),
         OutlinedButton(onPressed: () {
           if (observation.text.trim().isEmpty) return;
-          ref.read(evidenceViewModelProvider.notifier).add(selected, subject, observation.text.trim());
-          observation.clear();
+          try {
+            ref.read(evidenceViewModelProvider.notifier).add(selected, subject, observation.text.trim());
+            observation.clear();
+          } catch (_) {
+            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Salvataggio non riuscito')));
+          }
         }, child: const Text('Aggiungi osservazione')),
         for (final item in evidence) ListTile(title: Text(item.observation)),
         const Divider(),
@@ -72,8 +76,12 @@ class _EvaluationPageState extends ConsumerState<EvaluationPage> {
         if (judgment != null) Card(child: Padding(padding: const EdgeInsets.all(16),
           child: Text(rubric.levels.firstWhere((l) => l.judgment == judgment).description))),
         FilledButton(onPressed: judgment == null ? null : () {
-          ref.read(evaluationViewModelProvider.notifier).save(studentId: selected, subject: subject, period: period, judgment: judgment!);
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Giudizio dimostrativo registrato')));
+          try {
+            ref.read(evaluationViewModelProvider.notifier).save(studentId: selected, subject: subject, period: period, judgment: judgment!);
+            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Giudizio dimostrativo registrato')));
+          } catch (_) {
+            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Salvataggio non riuscito')));
+          }
         }, child: const Text('Registra giudizio')),
         const Divider(),
         Text('Riepilogo individuale', style: Theme.of(context).textTheme.titleLarge),
