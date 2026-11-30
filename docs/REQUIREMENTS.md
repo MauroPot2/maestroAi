@@ -21,3 +21,6 @@ Maestro AI è un workspace didattico locale per docenti della primaria, non un r
 - Prima dell'uso reale: storage cifrato verificato su Windows/macOS, gestione chiavi, blocco accesso, backup cifrati e test ripristino.
 - Verificare autorizzazione dell'istituto e tempi di conservazione.
 - Nessuna telemetria o cloud; funzionamento senza Ollama per i moduli non AI.
+
+## Flusso desktop e ciclo scolastico
+Vedi [ciclo scolastico](SCHOOL_LIFECYCLE.md) e [limiti assistente locale](LOCAL_AI.md).

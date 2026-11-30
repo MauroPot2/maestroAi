@@ -1,7 +1,7 @@
 name: Flutter CI
 on:
   push:
-    branches: ['feat/project-foundation', 'feat/assessment-workspace', 'feat/local-persistence']
+    branches: ['feat/project-foundation', 'feat/assessment-workspace', 'feat/local-persistence', 'feat/desktop-workspace']
   pull_request:
 permissions:
   contents: read

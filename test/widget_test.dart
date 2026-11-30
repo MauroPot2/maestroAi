@@ -7,11 +7,18 @@ void main() {
   testWidgets('dashboard opens the demonstration rubric', (tester) async {
     await tester.pumpWidget(const ProviderScope(child: MaestroApp()));
     await tester.pumpAndSettle();
-    expect(find.text('Maestro AI'), findsOneWidget);
-    await tester.tap(find.text('Prospetti di valutazione'));
+    await tester.tap(find.byKey(const ValueKey('home-/rubrics')));
     await tester.pumpAndSettle();
     expect(find.text('Prospetto dimostrativo'), findsOneWidget);
     expect(find.text('Ottimo'), findsOneWidget);
     expect(find.byType(BackButton), findsOneWidget);
+  });
+  testWidgets('assistant works without a class and discloses no engine', (tester) async {
+    await tester.pumpWidget(const ProviderScope(child: MaestroApp()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('nav-/assistant')));
+    await tester.pumpAndSettle();
+    expect(find.text('Motore locale non collegato'), findsOneWidget);
+    expect(find.text('Assistente didattico AI'), findsOneWidget);
   });
 }
