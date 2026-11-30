@@ -17,7 +17,7 @@ abstract interface class LocalAssistantClient {
 class OllamaClient implements LocalAssistantClient {
   static const host = '127.0.0.1';
   static const port = 11434;
-  static const allowedModels = {'qwen3:4b', 'qwen3:8b', 'gemma3:4b', 'llama3.2:3b'};
+  static const allowedModels = {'qwen3:4b-instruct', 'qwen3:8b', 'gemma3:4b', 'llama3.2:3b'};
   HttpClient? _active;
 
   Future<Map<String,dynamic>> _json(String path, {Map<String,dynamic>? body, required Duration deadline}) async {
