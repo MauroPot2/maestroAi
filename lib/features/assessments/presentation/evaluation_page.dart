@@ -31,9 +31,11 @@ class _EvaluationPageState extends ConsumerState<EvaluationPage> {
   @override
   Widget build(BuildContext context) {
     final school = ref.watch(schoolRepositoryProvider);
-    final classes = school.classes();
-    final students = school.students(classId);
-    final selected = studentId ?? students.first.id;
+    final classes = school.classes().where((c)=>!c.archived && school.students(c.id).isNotEmpty).toList();
+    if(classes.isEmpty) return const Scaffold(body:Center(child:Text('Nessuna classe attiva con alunni.')));
+    final activeClass = classes.any((c)=>c.id==classId)?classId:classes.first.id;
+    final students = school.students(activeClass);
+    final selected = students.any((s)=>s.id==studentId)?studentId!:students.first.id;
     final rubric = ref.watch(rubricViewModelProvider);
     final evaluations = ref.watch(evaluationViewModelProvider).where((e) => e.studentId == selected);
     final evidence = ref.watch(evidenceViewModelProvider).where((e) => e.studentId == selected && e.subject == subject);
@@ -42,8 +44,8 @@ class _EvaluationPageState extends ConsumerState<EvaluationPage> {
       body: ListView(padding: const EdgeInsets.all(24), children: [
         const Text('Solo dati fittizi. L’archivio dimostrativo locale non è cifrato: non inserire dati reali.'),
         const SizedBox(height: 16),
-        DropdownButton<String>(value: classId, isExpanded: true,
-          items: [for (final c in classes) DropdownMenuItem(value: c.id, child: Text(c.label))],
+        DropdownButton<String>(value: activeClass, isExpanded: true,
+          items: [for (final c in classes) DropdownMenuItem(value: c.id, child: Text('${c.label} · ${c.year}'))],
           onChanged: (v) => setState(() { classId = v!; studentId = null; judgment = null; observation.clear(); })),
         DropdownButton<String>(value: selected, isExpanded: true,
           items: [for (final s in students) DropdownMenuItem(value: s.id, child: Text(s.alias))],

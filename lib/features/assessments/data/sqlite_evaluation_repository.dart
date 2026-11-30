@@ -16,8 +16,13 @@ class SqliteEvaluationRepository implements EvaluationRepository {
     descriptor: r['descriptor'] as String,
   )).toList(growable: false);
 
+  void _assertActive(String id) {
+    if(database.db.select('SELECT s.id FROM students s JOIN school_classes c ON c.id=s.class_id WHERE s.id=? AND c.archived=0',[id]).isEmpty) throw StateError('Iscrizione non attiva');
+  }
+
   @override
   void save(PeriodicEvaluation e) {
+    _assertActive(e.studentId);
     database.db.execute("""
       INSERT INTO evaluations VALUES (?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(student_id, subject, period) DO UPDATE SET
@@ -34,6 +39,7 @@ class SqliteEvaluationRepository implements EvaluationRepository {
 
   @override
   void addEvidence(LearningEvidence item) {
+    _assertActive(item.studentId);
     database.db.execute('INSERT INTO evidence(student_id, subject, observation, recorded_at) VALUES (?, ?, ?, ?)',
       [item.studentId, item.subject, item.observation, item.recordedAt.toUtc().toIso8601String()]);
   }
