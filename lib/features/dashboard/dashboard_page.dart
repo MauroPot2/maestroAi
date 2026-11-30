@@ -19,7 +19,8 @@ class DashboardPage extends StatelessWidget {
         trailing: const Icon(Icons.chevron_right),
         onTap: () => context.go('/rubrics'),
       )),
-      for (final title in ['Classi e alunni', 'Valutazioni', 'Schede e verifiche', 'Archivio', 'Ollama'])
+      Card(child: ListTile(leading: const Icon(Icons.assignment_outlined), title: const Text('Valutazioni'), subtitle: const Text('Registro dimostrativo'), onTap: () => context.go('/evaluations'))),
+      for (final title in ['Classi e alunni', 'Schede e verifiche', 'Archivio', 'Ollama'])
         Card(child: ListTile(title: Text(title), subtitle: const Text('In sviluppo'), enabled: false)),
       const SizedBox(height: 16),
       const Text('Anteprima: non inserire dati reali degli alunni.'),
