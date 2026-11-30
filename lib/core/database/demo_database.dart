@@ -6,7 +6,7 @@ class DemoDatabase {
     try {
       db.execute('PRAGMA foreign_keys = ON');
       final version = db.select('PRAGMA user_version').single['user_version'] as int;
-      if (version > 2) throw StateError('Schema non supportato');
+      if (version > 3) throw StateError('Schema non supportato');
       if (version == 0) {
         db.execute('BEGIN');
         try {
@@ -69,6 +69,22 @@ class DemoDatabase {
             CREATE TABLE transitions (source_id TEXT PRIMARY KEY REFERENCES school_classes(id), target_id TEXT REFERENCES school_classes(id), closed_at TEXT NOT NULL);
           """);
           db.execute('PRAGMA user_version = 2');
+          db.execute('COMMIT');
+        } catch (_) {
+          db.execute('ROLLBACK');
+          rethrow;
+        }
+      }
+      if (version < 3) {
+        db.execute('BEGIN');
+        try {
+          db.execute("""
+            CREATE TABLE rubric_versions (
+              id TEXT NOT NULL, version INTEGER NOT NULL, source TEXT NOT NULL,
+              levels_json TEXT NOT NULL, PRIMARY KEY(id,version)
+            );
+          """);
+          db.execute('PRAGMA user_version = 3');
           db.execute('COMMIT');
         } catch (_) {
           db.execute('ROLLBACK');
