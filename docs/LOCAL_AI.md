@@ -7,3 +7,6 @@ Ollama locale su loopback; nessun accesso al database degli alunni, rete esterna
 Dart per matematica, soluzioni, impaginazione e operazioni deterministiche. AI per linguaggio, attività narrative e comprensione. Output strutturati e validazione prima della revisione. Modello da selezionare con benchmark sul PC reale.
 
 Alpha 4 prepara soltanto richieste testuali in memoria. Nessuna connessione, generazione, accesso documentale o installazione Ollama è implementata.
+
+## Alpha 9
+GET /api/tags and POST /api/generate on fixed loopback only, direct proxy policy, redirects disabled, bounded response, timeout and cancel. Only selected allowlisted GGUF names with nonzero local size; this is not cryptographic attestation of the server/model. Disable Ollama cloud via OLLAMA_NO_CLOUD=1 or disable_ollama_cloud in server.json and restart; user confirmation required. Do not enter personal data. Output is plain-text draft, not validated educational content. Manual offline smoke test required. macOS sandbox requires com.apple.security.network.client in DebugProfile and Release entitlements. No server installation or model downloads from app.
