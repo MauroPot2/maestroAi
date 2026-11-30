@@ -2,9 +2,9 @@
 
 Workspace didattico locale per insegnanti della scuola primaria. Progetto in sviluppo.
 
-## Alpha 0.1.0
+## Alpha 0.1.0-alpha.2
 
-Shell Flutter, navigazione, tema Material 3 e consultazione dimostrativa dei sei giudizi sintetici. Il prospetto dimostrativo non sostituisce i criteri ufficiali dell'istituto.
+Shell Flutter, navigazione, tema Material 3, consultazione dei sei giudizi sintetici e registro dimostrativo per classi 1–5. Osservazioni in itinere separate dai giudizi periodici e finali. Repository in memoria: nessuna persistenza, anagrafica reale o cifratura. I due periodi sono esempi fissi, da rendere configurabili. Il prospetto dimostrativo non sostituisce i criteri ufficiali dell'istituto.
 
 ## Avvio in sviluppo
 
@@ -32,3 +32,5 @@ Flutter, Riverpod, GoRouter, organizzazione per feature e separazione domain/dat
 Non usare dati reali degli alunni in questa alpha. Nessun dato reale nel repository, nei test o nei log. L'app non è un registro elettronico ufficiale e non attribuisce giudizi automaticamente.
 
 La licenza di distribuzione è ancora da definire.
+
+CI: Flutter 3.50.1; le informazioni dell'analizzatore non bloccano temporaneamente la build per la migrazione Material UI. Warning ed errori rimangono bloccanti.
