@@ -22,9 +22,9 @@ class OllamaClient implements LocalAssistantClient {
 
   Future<Map<String,dynamic>> _json(String path, {Map<String,dynamic>? body, required Duration deadline}) async {
     if (_active != null) throw const OllamaFailure('Operazione già in corso.');
-    final client = HttpClient()
-      ..findProxy = (_) => 'DIRECT'
-      ..connectionTimeout = const Duration(seconds:5);
+    final client = HttpClient();
+    client.connectionTimeout = const Duration(seconds: 5);
+    client.findProxy = (_) => 'DIRECT';
     _active=client;
     final timer=Timer(deadline,()=>client.close(force:true));
     try {
