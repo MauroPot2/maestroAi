@@ -80,11 +80,13 @@ class OllamaClient implements LocalAssistantClient {
       'stream':false,
       'think':false,
       'keep_alive':0,
-      'options':{'temperature':0.3,'num_predict':2048,'num_ctx':4096},
+      'options':{'temperature':0.3,'num_predict':4096,'num_ctx':8192},
     });
     final value=result['response'];
     if(result['done']!=true||value is! String||value.trim().isEmpty)throw const OllamaFailure('Risposta incompleta o vuota.');
-    if(result['done_reason']=='length')throw const OllamaFailure('Risposta troncata. Riduci il numero di esercizi.');
+    if(result['done_reason']=='length') {
+      return 'ATTENZIONE: bozza incompleta, limite di generazione raggiunto. Non utilizzare senza completamento e revisione.\n\n${value.trim()}';
+    }
     return value.trim();
   }
 
