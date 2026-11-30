@@ -6,6 +6,7 @@ import '../features/assessments/presentation/rubric_page.dart';
 import '../features/assistant/presentation/assistant_page.dart';
 import '../features/school/presentation/classes_page.dart';
 import 'workspace_shell.dart';
+import '../features/settings/presentation/security_page.dart';
 import 'workspace_placeholder.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
@@ -21,7 +22,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         GoRoute(path: '/worksheets', builder: (_, _) => const WorkspacePlaceholder(title: 'Schede e verifiche', description: 'Editor, soluzioni e stampa sono in sviluppo.')),
         GoRoute(path: '/lessons', builder: (_, _) => const WorkspacePlaceholder(title: 'Lezioni', description: 'Programmazione didattica in sviluppo.')),
         GoRoute(path: '/archive', builder: (_, _) => const ClassesPage(archived: true)),
-        GoRoute(path: '/settings', builder: (_, _) => const WorkspacePlaceholder(title: 'Impostazioni', description: 'Archivio dimostrativo non cifrato. Ollama non collegato. Non inserire dati reali.')),
+        GoRoute(path: '/settings', builder: (_, _) => const SecurityPage()),
       ],
     ),
   ]);

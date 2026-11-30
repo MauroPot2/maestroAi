@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:sqlite3/sqlite3.dart';
 import 'app/maestro_app.dart';
+import 'features/assessments/data/sqlite_rubric_repository.dart';
+import 'features/assessments/presentation/rubric_view_model.dart';
 import 'core/database/demo_database.dart';
 import 'features/assessments/data/sqlite_evaluation_repository.dart';
 import 'features/assessments/presentation/evaluation_view_model.dart';
@@ -16,6 +18,7 @@ Future<void> main() async {
     await directory.create(recursive: true);
     final database = DemoDatabase(sqlite3.open('${directory.path}${Platform.pathSeparator}maestro_demo_v1.sqlite'));
     runApp(ProviderScope(overrides: [
+      rubricRepositoryProvider.overrideWithValue(SqliteRubricRepository(database)),
       schoolRepositoryProvider.overrideWithValue(SqliteSchoolRepository(database)),
       evaluationRepositoryProvider.overrideWithValue(SqliteEvaluationRepository(database)),
     ], child: const MaestroApp()));

@@ -40,6 +40,6 @@ void main() {
     addTearDown(db.close);
     expect(() => SqliteEvaluationRepository(db).addEvidence(LearningEvidence(
       studentId: 'unknown', subject: 'Italiano', observation: 'Demo', recordedAt: DateTime.utc(2026),
-    )), throwsA(isA<SqliteException>()));
+    )), throwsStateError);
   });
 }

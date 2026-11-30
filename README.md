@@ -2,7 +2,7 @@
 
 Workspace didattico locale per insegnanti della scuola primaria. Progetto in sviluppo.
 
-## Alpha 0.1.0-alpha.4
+## Alpha 0.1.0-alpha.8
 
 Shell Flutter, navigazione, tema Material 3, consultazione dei sei giudizi sintetici e registro dimostrativo per classi 1–5. Osservazioni in itinere separate dai giudizi periodici e finali. Archivio dimostrativo SQLite persistente, non cifrato. Nessuna anagrafica reale. I due periodi sono esempi fissi, da rendere configurabili. Il prospetto dimostrativo non sostituisce i criteri ufficiali dell'istituto.
 
@@ -38,3 +38,5 @@ CI: Flutter 3.50.1; le informazioni dell'analizzatore non bloccano temporaneamen
 [Storage e limiti di sicurezza](docs/DATABASE.md)
 
 Alpha 4: dashboard desktop adattiva, sidebar, consultazione classi dimostrative e anteprima richieste didattiche senza motore AI. [Ciclo scolastico](docs/SCHOOL_LIFECYCLE.md) · [Assistente locale](docs/LOCAL_AI.md)
+
+Alpha 5–8 preview: annual demo enrollment, explicit class closure, archive browser, global versioned demo rubric, encrypted logical backup and restore. Active SQLite is plaintext: no actual student data allowed. Multi-school CRUD, full period/subject configuration, transfer/repetition workflow, archived judgment UI, SQLCipher/key storage, app lock, backup-before-transition and complete retention policy remain open. CI pending.
