@@ -2,7 +2,7 @@
 
 Workspace didattico locale per insegnanti della scuola primaria. Progetto in sviluppo.
 
-## Alpha 0.1.0-alpha.9
+## Alpha 0.1.0-alpha.12
 
 Shell Flutter, navigazione, tema Material 3, consultazione dei sei giudizi sintetici e registro dimostrativo per classi 1–5. Osservazioni in itinere separate dai giudizi periodici e finali. Archivio dimostrativo SQLite persistente, non cifrato. Nessuna anagrafica reale. I due periodi sono esempi fissi, da rendere configurabili. Il prospetto dimostrativo non sostituisce i criteri ufficiali dell'istituto.
 
@@ -41,4 +41,6 @@ Alpha 4: dashboard desktop adattiva, sidebar, consultazione classi dimostrative 
 
 Alpha 5–8 preview: annual demo enrollment, explicit class closure, archive browser, global versioned demo rubric, encrypted logical backup and restore. Active SQLite is plaintext: no actual student data allowed. Multi-school CRUD, full period/subject configuration, transfer/repetition workflow, archived judgment UI, SQLCipher/key storage, app lock, backup-before-transition and complete retention policy remain open. CI pending.
 
-Alpha 9: first Ollama integration. Install Ollama separately, disable cloud (`OLLAMA_NO_CLOUD=1`, restart), pull `qwen3:4b`, detect models in Assistant and confirm local-only configuration. macOS sandbox network entitlement required; see docs/LOCAL_AI.md. Real-data mode remains blocked; no active database encryption yet.
+Alpha 9: first Ollama integration. Install Ollama separately, disable cloud (`OLLAMA_NO_CLOUD=1`, restart), pull `qwen3:4b-instruct`, detect models in Assistant and confirm local-only configuration. macOS sandbox network entitlement required; see docs/LOCAL_AI.md. Real-data mode remains blocked; no active database encryption yet.
+
+Alpha 12: managed local engine, explicit model download and streamed document progress. Install Ollama separately; see docs/LOCAL_AI.md. Existing Ollama services are not stopped.

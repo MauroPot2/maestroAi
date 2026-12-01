@@ -1,9 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/ollama_client.dart';
+import '../data/managed_assistant_client.dart';
 import '../domain/didactic_request.dart';
 
 final localAssistantClientProvider=Provider.autoDispose<LocalAssistantClient>((ref){
-  final client=OllamaClient();
+  final client=ManagedAssistantClient();
   ref.onDispose(client.dispose);
   return client;
 });
@@ -36,7 +37,7 @@ class AssistantViewModel extends Notifier<AssistantState>{
     try{
       final models=await ref.read(localAssistantClientProvider).models();
       if(token!=_operation)return;
-      state=AssistantState(models:models,selected:models.isEmpty?null:models.first,checked:true);
+      state=AssistantState(models:models,selected:models.isEmpty?null:models.contains('qwen3:4b-instruct')?'qwen3:4b-instruct':models.first,checked:true);
     }catch(e){
       if(token!=_operation)return;
       state=AssistantState(checked:true,error:e is OllamaFailure?e.message:'Motore locale non disponibile.');
