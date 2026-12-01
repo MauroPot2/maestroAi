@@ -1,0 +1,3 @@
+# Alpha 11
+Offline integer arithmetic generator with grade, operation, count and difficulty controls. Unique exercises and exact integer solutions. MathCheck validates only simple binary integer expressions; unrecognized syntax requires manual review. Incorrect recognized solutions block export and print. Improved PDF page header, footer, spacing and answer areas; DOCX basic typography. New unsaved drafts prompt before closing. Assistant provider retained while page is mounted.
+Limitations: no fractions, decimals, multi-step expressions, automatic Ollama management, streaming or embedded images. Grade/difficulty ranges are initial presets, not a curriculum certification. PDF rendering and DOCX layout require visual verification.

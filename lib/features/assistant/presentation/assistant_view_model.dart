@@ -25,6 +25,7 @@ class AssistantViewModel extends Notifier<AssistantState>{
   int _operation=0;
   @override
   AssistantState build(){
+    ref.watch(localAssistantClientProvider);
     ref.onDispose(()=>_operation++);
     return const AssistantState();
   }
