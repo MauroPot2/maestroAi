@@ -5,6 +5,7 @@ import 'assistant_view_model.dart';
 import '../data/ollama_client.dart';
 import '../data/managed_assistant_client.dart';
 import 'dart:async';
+import 'dart:io';
 import '../../documents/domain/didactic_document.dart';
 import '../../documents/presentation/document_editor.dart';
 import 'dart:convert';
@@ -87,14 +88,15 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
     body: ListView(padding: const EdgeInsets.all(24), children: [
       Card(child: ListTile(
         leading: const Icon(Icons.info_outline),
-        title: Text(ai.models.isEmpty?'Motore locale non collegato':'Modelli locali rilevati'),
-        subtitle: const Text('Motore dedicato su loopback, avviato dall’app con funzioni cloud disabilitate. Non inserire dati personali.'),
+        title: Text(ai.busy?'Connessione al motore…':ai.error!=null?'Motore locale non collegato':ai.models.isNotEmpty?'Modelli locali rilevati':ai.checked?'Motore collegato, nessun modello compatibile':'Motore locale non collegato'),
+        subtitle: Text(Platform.isMacOS?'Servizio locale macOS sulla porta 11435. La configurazione cloud dipende dal servizio installato. Non inserire dati personali.':'Motore dedicato su loopback, avviato dall’app. Non inserire dati personali.'),
       )),
       OutlinedButton(onPressed:(ai.busy||documentBusy||downloading)?null:vm.refresh,child:const Text('Rileva modelli locali')),
       if(ai.models.isNotEmpty) DropdownButton<String>(value:ai.selected,isExpanded:true,
         items:[for(final m in ai.models)DropdownMenuItem(value:m,child:Text(m))],onChanged:(ai.busy||documentBusy||downloading)?null:vm.select),
-      if(ai.checked&&ai.models.isEmpty&&!ai.busy)const Text('Nessun modello compatibile rilevato. Se Ollama è assente, installalo da ollama.com/download e riprova.'),
-      if(ai.checked&&!ai.models.contains('qwen3:4b-instruct'))OutlinedButton(onPressed:ai.busy||documentBusy||downloading?null:downloadModel,child:const Text('Scarica modello consigliato')),
+      if(ai.error!=null)Card(child:Padding(padding:const EdgeInsets.all(12),child:SelectableText(ai.error!))),
+      if(ai.checked&&ai.error==null&&ai.models.isEmpty&&!ai.busy)const Text('Motore raggiungibile. Nessun modello compatibile installato.'),
+      if(ai.checked&&ai.error==null&&!ai.models.contains('qwen3:4b-instruct'))OutlinedButton(onPressed:ai.busy||documentBusy||downloading?null:downloadModel,child:const Text('Scarica modello consigliato')),
       if(downloading)...[LinearProgressIndicator(value:fraction),Text(progress),OutlinedButton(onPressed:()=>ref.read(localAssistantClientProvider).cancel(),child:const Text('Annulla download'))],
       const SizedBox(height: 12),
       Text('Cosa può fare il modulo previsto', style: Theme.of(context).textTheme.titleLarge),
@@ -136,7 +138,7 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
         const LinearProgressIndicator(),
         OutlinedButton(onPressed:vm.cancel,child:const Text('Annulla operazione')),
       ],
-      if(ai.error!=null) Text(ai.error!),
+
       if(ai.output!=null)...[
         const Divider(),
         Text('Bozza da revisionare · ${ai.elapsed?.inSeconds??0} s'),
