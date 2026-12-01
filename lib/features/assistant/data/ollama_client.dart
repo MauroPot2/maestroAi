@@ -68,7 +68,9 @@ class OllamaClient implements LocalAssistantClient {
   }
 
   @override
-  Future<String> generate(String model,String prompt) async {
+  Future<String> generate(String model,String prompt) => generateStructured(model,prompt,null);
+
+  Future<String> generateStructured(String model,String prompt,Map<String,dynamic>? schema) async {
     if(!allowedModels.contains(model))throw const OllamaFailure('Modello non autorizzato.');
     if(prompt.trim().isEmpty||prompt.length>5000)throw const OllamaFailure('Richiesta non valida.');
     final installed=await models();
@@ -78,13 +80,15 @@ class OllamaClient implements LocalAssistantClient {
       'prompt':prompt,
       'system':'Sei un assistente didattico per la scuola primaria italiana. Produci solo materiale didattico in italiano, adatto alla classe indicata. Non attribuire giudizi a persone, non inventare fonti. Per esercizi e verifiche separa consegne e soluzioni. Il docente deve verificare il risultato.',
       'stream':false,
+      if(schema!=null)'format':schema,
       'think':false,
       'keep_alive':0,
-      'options':{'temperature':0.3,'num_predict':4096,'num_ctx':8192},
+      'options':{'temperature':0.3,'num_predict':schema==null?4096:6144,'num_ctx':8192},
     });
     final value=result['response'];
     if(result['done']!=true||value is! String||value.trim().isEmpty)throw const OllamaFailure('Risposta incompleta o vuota.');
     if(result['done_reason']=='length') {
+      if(schema!=null)throw const OllamaFailure('Documento incompleto: nessuna bozza JSON salvata.');
       return 'ATTENZIONE: bozza incompleta, limite di generazione raggiunto. Non utilizzare senza completamento e revisione.\n\n${value.trim()}';
     }
     return value.trim();
