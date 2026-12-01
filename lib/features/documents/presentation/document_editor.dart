@@ -5,6 +5,7 @@ import 'package:file_selector/file_selector.dart';
 import 'package:printing/printing.dart';
 import '../../assistant/data/ollama_client.dart';
 import '../domain/didactic_document.dart';
+import '../domain/math_generator.dart';
 import '../data/document_export.dart';
 import 'document_providers.dart';
 
@@ -20,7 +21,9 @@ class _DocumentEditorState extends ConsumerState<DocumentEditor>{
   late final instructions=TextEditingController(text:widget.initial.instructions);
   late final blocks=widget.initial.blocks.toList();
   late String? id=widget.id;
-  bool teacher=false,busy=false,reviewed=false,dirty=false;
+  bool teacher=false,busy=false,reviewed=false;
+  late bool dirty=widget.id==null;
+  bool get mathErrors=>blocks.any((b)=>MathCheck.correct(b)==false);
   String? message;
   @override void dispose(){title.dispose();instructions.dispose();super.dispose();}
   DidacticDocument document()=>DidacticDocument.decode(DidacticDocument(title:title.text,subject:widget.initial.subject,grade:widget.initial.grade,instructions:instructions.text,blocks:blocks).encode());
@@ -55,6 +58,7 @@ class _DocumentEditorState extends ConsumerState<DocumentEditor>{
     setState(()=>busy=true);
     try{
       final doc=document();
+      if(['pdf','docx','print'].contains(kind)&&mathErrors)throw StateError('Correggere le soluzioni matematiche');
       if(kind=='save'||kind=='duplicate'){
         final repo=ref.read(documentRepositoryProvider);
         if(repo==null)throw StateError('Archivio non disponibile');
@@ -86,7 +90,7 @@ class _DocumentEditorState extends ConsumerState<DocumentEditor>{
     SwitchListTile(value:teacher,onChanged:busy?null:(v)=>setState(()=>teacher=v),title:const Text('Visualizza soluzioni docente')),
     for(var i=0;i<blocks.length;i++)Card(child:ListTile(
       title:Text('${i+1}. ${blocks[i].text}'),
-      subtitle:Text([blocks[i].kind.label,...blocks[i].options,if(teacher&&blocks[i].answer.isNotEmpty)'Soluzione: ${blocks[i].answer}'].join('\n')),
+      subtitle:Text([blocks[i].kind.label,if(teacher&&MathCheck.correct(blocks[i])==false)'Soluzione errata: risultato atteso ${MathCheck.expected(blocks[i].text)}',if(teacher&&blocks[i].kind==BlockKind.calculation&&MathCheck.correct(blocks[i])==null)'Calcolo da verificare manualmente',...blocks[i].options,if(teacher&&blocks[i].answer.isNotEmpty)'Soluzione: ${blocks[i].answer}'].join('\n')),
       trailing:PopupMenuButton<String>(enabled:!busy,onSelected:(v){
         if(v=='edit'){edit(i);}else if(v=='regen'){regenerate(i);}else if(v=='delete'){blocks.removeAt(i);changed();}else if(v=='up'&&i>0){final b=blocks.removeAt(i);blocks.insert(i-1,b);changed();}else if(v=='down'&&i<blocks.length-1){final b=blocks.removeAt(i);blocks.insert(i+1,b);changed();}
       },itemBuilder:(_)=>[
@@ -97,10 +101,11 @@ class _DocumentEditorState extends ConsumerState<DocumentEditor>{
         const PopupMenuItem(value:'delete',child:Text('Elimina')),
       ]))),
     OutlinedButton(onPressed:busy?null:()=>edit(null),child:const Text('Aggiungi blocco')),
+    if(mathErrors)const Text('Correggi le soluzioni matematiche errate prima di esportare.'),
     CheckboxListTile(value:reviewed,onChanged:busy?null:(v)=>setState(()=>reviewed=v??false),title:const Text('Ho verificato contenuti e soluzioni')),
     Wrap(spacing:8,runSpacing:8,children:[
       for(final entry in {'save':'Salva bozza','duplicate':'Duplica','preview':'Anteprima A4','pdf':'Esporta PDF','docx':'Esporta Word','print':'Stampa'}.entries)
-        FilledButton(onPressed:busy||(!reviewed&&['pdf','docx','print'].contains(entry.key))?null:()=>action(entry.key),child:Text(entry.value)),
+        FilledButton(onPressed:busy||((!reviewed||mathErrors)&&['pdf','docx','print'].contains(entry.key))?null:()=>action(entry.key),child:Text(entry.value)),
     ]),
     if(busy)const LinearProgressIndicator(),
     if(message!=null)Text(message!),

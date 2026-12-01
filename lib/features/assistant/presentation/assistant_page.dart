@@ -52,6 +52,7 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
 
   @override
   Widget build(BuildContext context) {
+    ref.watch(localAssistantClientProvider);
     final ai=ref.watch(assistantViewModelProvider);
     final vm=ref.read(assistantViewModelProvider.notifier);
     return Scaffold(
