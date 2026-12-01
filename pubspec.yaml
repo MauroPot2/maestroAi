@@ -1,7 +1,7 @@
 name: maestro_ai
 description: Local-first educational workspace for primary school teachers.
 publish_to: none
-version: 0.1.0-alpha.9+9
+version: 0.1.0-alpha.10+10
 environment:
   sdk: '>=3.8.0 <4.0.0'
 dependencies:
@@ -13,6 +13,10 @@ dependencies:
   sqlite3_flutter_libs: ^0.5.39
   path_provider: ^2.1.5
   cryptography: ^2.7.0
+  pdf: ^3.11.3
+  printing: ^5.14.2
+  archive: ^4.0.7
+  file_selector: ^1.0.3
 dev_dependencies:
   flutter_test:
     sdk: flutter
