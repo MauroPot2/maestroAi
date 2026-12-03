@@ -30,6 +30,7 @@ class _ProfileGateState extends State<ProfileGate>{
   final name=TextEditingController(),password=TextEditingController(),confirmation=TextEditingController();
   String? selected;
   bool creating=false;
+  bool passwordVisible=false,confirmationVisible=false;
   Timer? idle;
   void activity(){if(active==null)return;idle?.cancel();idle=Timer(const Duration(minutes:10),signOut);}
   bool keyActivity(KeyEvent event){activity();return false;}
@@ -38,7 +39,7 @@ class _ProfileGateState extends State<ProfileGate>{
     container?.dispose();database?.close();widget.store.close();
     name.dispose();password.dispose();confirmation.dispose();super.dispose();
   }
-  void clear(){password.clear();confirmation.clear();name.clear();}
+  void clear(){password.clear();confirmation.clear();name.clear();passwordVisible=false;confirmationVisible=false;}
   Future<void> unlock()async{
     if(busy)return;
     if(retryAfter!=null&&DateTime.now().isBefore(retryAfter!)){setState(()=>error='Attendi qualche secondo prima di riprovare.');return;}
@@ -70,7 +71,7 @@ class _ProfileGateState extends State<ProfileGate>{
       setState((){active=profile;database=db;container=scope;creating=false;selected=profile.id;});
       HardwareKeyboard.instance.addHandler(keyActivity);activity();
     }catch(_){if(mounted)setState(()=>error='Operazione non riuscita. Controlla il nome del profilo e l’archivio.');}
-    finally{if(mounted){password.clear();confirmation.clear();setState(()=>busy=false);}}
+    finally{if(mounted){password.clear();confirmation.clear();setState((){busy=false;passwordVisible=false;confirmationVisible=false;});}}
   }
   void signOut(){
     if(active==null)return;
@@ -91,10 +92,20 @@ class _ProfileGateState extends State<ProfileGate>{
         const SizedBox(height:8),Text(create?'Crea il tuo profilo locale':'Accedi al tuo spazio di lavoro',textAlign:TextAlign.center),
         const SizedBox(height:20),
         if(create)TextField(controller:name,enabled:!busy,maxLength:80,decoration:const InputDecoration(labelText:'Nome docente',border:OutlineInputBorder()))
-        else DropdownButtonFormField<String>(initialValue:profiles.any((p)=>p.id==selected)?selected:null,decoration:const InputDecoration(labelText:'Profilo docente',border:OutlineInputBorder()),items:[for(final p in profiles)DropdownMenuItem(value:p.id,child:Text(p.name))],onChanged:busy?null:(v)=>setState(()=>selected=v)),
+        else DropdownButtonFormField<String>(initialValue:profiles.any((p)=>p.id==selected)?selected:null,decoration:const InputDecoration(labelText:'Profilo docente',border:OutlineInputBorder()),items:[for(final p in profiles)DropdownMenuItem(value:p.id,child:Text(p.name))],onChanged:busy?null:(v)=>setState((){selected=v;password.clear();passwordVisible=false;error=null;})),
         const SizedBox(height:12),
-        TextField(controller:password,enabled:!busy,obscureText:true,enableSuggestions:false,autocorrect:false,decoration:const InputDecoration(labelText:'Password',border:OutlineInputBorder()),onSubmitted:(_){if(!create)unlock();}),
-        if(create)...[const SizedBox(height:12),TextField(controller:confirmation,enabled:!busy,obscureText:true,enableSuggestions:false,autocorrect:false,decoration:const InputDecoration(labelText:'Conferma password (minimo 12 caratteri)',border:OutlineInputBorder()))],
+        TextField(key:const ValueKey('profile-password'),controller:password,enabled:!busy,obscureText:!passwordVisible,enableSuggestions:false,autocorrect:false,decoration:InputDecoration(labelText:'Password',border:const OutlineInputBorder(),suffixIcon:IconButton(
+          key:const ValueKey('toggle-profile-password'),
+          tooltip:passwordVisible?'Nascondi password':'Mostra password',
+          icon:Icon(passwordVisible?Icons.visibility_off:Icons.visibility),
+          onPressed:busy?null:()=>setState(()=>passwordVisible=!passwordVisible),
+        )),onSubmitted:(_){if(!create)unlock();}),
+        if(create)...[const SizedBox(height:12),TextField(key:const ValueKey('profile-confirmation'),controller:confirmation,enabled:!busy,obscureText:!confirmationVisible,enableSuggestions:false,autocorrect:false,decoration:InputDecoration(labelText:'Conferma password (minimo 12 caratteri)',border:const OutlineInputBorder(),suffixIcon:IconButton(
+          key:const ValueKey('toggle-profile-confirmation'),
+          tooltip:confirmationVisible?'Nascondi conferma password':'Mostra conferma password',
+          icon:Icon(confirmationVisible?Icons.visibility_off:Icons.visibility),
+          onPressed:busy?null:()=>setState(()=>confirmationVisible=!confirmationVisible),
+        )))],
         const SizedBox(height:16),FilledButton(onPressed:busy?null:unlock,child:Text(create?'Crea profilo':'Accedi')),
         if(profiles.isNotEmpty)TextButton(onPressed:busy?null:()=>setState((){creating=!creating;error=null;clear();}),child:Text(create?'Torna all’accesso':'Crea un altro profilo')),
         if(busy)const LinearProgressIndicator(),
