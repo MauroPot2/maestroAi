@@ -17,7 +17,7 @@ class _EvaluationPageState extends ConsumerState<EvaluationPage> {
   String classId = 'class-1';
   String? studentId;
   String subject = 'Italiano';
-  EvaluationPeriod period = EvaluationPeriod.first;
+  String period = 'first';
   SyntheticJudgment? judgment;
   final observation = TextEditingController();
   static const subjects = ['Italiano', 'Matematica', 'Scienze', 'Storia', 'Geografia', 'Inglese', 'Educazione civica', 'Arte e immagine', 'Musica', 'Tecnologia', 'Educazione motoria'];
@@ -38,8 +38,8 @@ class _EvaluationPageState extends ConsumerState<EvaluationPage> {
     final activeClass = classes.any((c)=>c.id==classId)?classId:classes.first.id;
     final students = repo?.activeStudents(activeClass)??school.students(activeClass);
     final c=classes.firstWhere((c)=>c.id==activeClass);
-    final labels=repo?.periodLabels(c.schoolId,c.year)??('Primo periodo','Finale');
-    String label(EvaluationPeriod p)=>p==EvaluationPeriod.first?labels.$1:labels.$2;
+    final labels=repo?.periods(c.schoolId,c.year)??{'first':'Primo periodo','finalPeriod':'Finale'};
+    final activePeriod=labels.containsKey(period)?period:labels.keys.first;
     final selected = students.any((s)=>s.id==studentId)?studentId!:students.first.id;
     final rubric = ref.watch(rubricViewModelProvider);
     final evaluations = ref.watch(evaluationViewModelProvider).where((e) => e.studentId == selected);
@@ -74,8 +74,8 @@ class _EvaluationPageState extends ConsumerState<EvaluationPage> {
         for (final item in evidence) ListTile(title: Text(item.observation)),
         const Divider(),
         Text('Giudizio per disciplina', style: Theme.of(context).textTheme.titleLarge),
-        DropdownButton<EvaluationPeriod>(value: period, isExpanded: true,
-          items: [for (final p in EvaluationPeriod.values) DropdownMenuItem(value: p, child: Text(label(p)))],
+        DropdownButton<String>(value: activePeriod, isExpanded: true,
+          items: [for (final p in labels.entries) DropdownMenuItem(value: p.key, child: Text(p.value))],
           onChanged: (v) => setState(() { period = v!; judgment = null; })),
         DropdownButton<SyntheticJudgment>(value: judgment, isExpanded: true, hint: const Text('Seleziona il giudizio'),
           items: [for (final j in SyntheticJudgment.values) DropdownMenuItem(value: j, child: Text(j.label))],
@@ -84,7 +84,7 @@ class _EvaluationPageState extends ConsumerState<EvaluationPage> {
           child: Text(rubric.levels.firstWhere((l) => l.judgment == judgment).description))),
         FilledButton(onPressed: judgment == null ? null : () {
           try {
-            ref.read(evaluationViewModelProvider.notifier).save(studentId: selected, subject: subject, period: period, judgment: judgment!);
+            ref.read(evaluationViewModelProvider.notifier).save(studentId: selected, subject: subject, period: activePeriod=='finalPeriod'?EvaluationPeriod.finalPeriod:EvaluationPeriod.first, periodId:activePeriod, judgment: judgment!);
             ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Giudizio dimostrativo registrato')));
           } catch (_) {
             ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Salvataggio non riuscito')));
@@ -92,7 +92,7 @@ class _EvaluationPageState extends ConsumerState<EvaluationPage> {
         }, child: const Text('Registra giudizio')),
         const Divider(),
         Text('Riepilogo individuale', style: Theme.of(context).textTheme.titleLarge),
-        for (final item in evaluations) ListTile(title: Text(item.subject), subtitle: Text(label(item.period)), trailing: Text(item.judgment.label)),
+        for (final item in evaluations) ListTile(title: Text(item.subject), subtitle: Text(labels[item.periodId]??item.periodId), trailing: Text(item.judgment.label)),
       ]),
     );
   }

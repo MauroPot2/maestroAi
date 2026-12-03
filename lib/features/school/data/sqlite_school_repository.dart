@@ -66,6 +66,31 @@ class SqliteSchoolRepository implements SchoolRepository {
     if(!schools().containsKey(schoolId)||!years().contains(year)||first.isEmpty||last.isEmpty||first.length>60||last.length>60||first.toLowerCase()==last.toLowerCase())throw ArgumentError('Periodi non validi');
     database.db.execute('INSERT INTO school_period_labels VALUES (?,?,?,?) ON CONFLICT(school_id,school_year) DO UPDATE SET first_label=excluded.first_label,final_label=excluded.final_label',[schoolId,year,first,last]);
   }
+  Map<String,String> periods(String schoolId,String year){
+    final labels=periodLabels(schoolId,year);
+    return {'first':labels.$1,for(final r in database.db.select('SELECT id,label FROM extra_periods WHERE school_id=? AND school_year=? ORDER BY position,id',[schoolId,year]))r['id'] as String:r['label'] as String,'finalPeriod':labels.$2};
+  }
+  String addPeriod(String schoolId,String year,String label){
+    final name=label.trim();
+    if(!schools().containsKey(schoolId)||!years().contains(year)||name.isEmpty||name.length>60||periods(schoolId,year).values.any((v)=>v.toLowerCase()==name.toLowerCase()))throw ArgumentError('Periodo non valido');
+    final id=_id();
+    final position=database.db.select('SELECT COALESCE(MAX(position),0)+1 AS n FROM extra_periods WHERE school_id=? AND school_year=?',[schoolId,year]).single['n'];
+    database.db.execute('INSERT INTO extra_periods VALUES (?,?,?,?,?)',[id,schoolId,year,name,position]);
+    return id;
+  }
+  String transferStudent(String studentId,String targetClass)=>_transaction((){
+    final row=database.db.select('SELECT * FROM students WHERE id=?',[studentId]).single;
+    final source=classes().singleWhere((c)=>c.id==row['class_id']);
+    final target=classes().singleWhere((c)=>c.id==targetClass);
+    _active(source.id);_active(targetClass);
+    if(hasExited(studentId)||source.id==targetClass||source.year!=target.year)throw StateError('Trasferimento non valido');
+    final id=_id();
+    database.db.execute('INSERT INTO students(id,class_id,alias,identity_id) VALUES (?,?,?,?)',[id,targetClass,row['alias'],row['identity_id']]);
+    final now=DateTime.now().toUtc().toIso8601String();
+    database.db.execute('INSERT INTO enrollment_exits VALUES (?,?)',[studentId,now]);
+    database.db.execute('INSERT INTO enrollment_transfers VALUES (?,?,?)',[studentId,id,now]);
+    return id;
+  });
   bool hasExited(String studentId)=>database.db.select('SELECT student_id FROM enrollment_exits WHERE student_id=?',[studentId]).isNotEmpty;
   List<Student> activeStudents(String classId)=>students(classId).where((s)=>!hasExited(s.id)).toList();
   String _name(String value){
