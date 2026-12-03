@@ -61,7 +61,7 @@ class _ProfileGateState extends State<ProfileGate>{
       final db=await widget.store.open(profile,pass);
       if(!mounted){db.close();return;}
       final scope=ProviderContainer(overrides:[
-        profileSessionProvider.overrideWithValue(ProfileSession(name:profile.name,directory:widget.store.folder(profile.id).path,signOut:signOut,changePassword:(oldPassword,newPassword)=>widget.store.changePassword(profile.id,oldPassword,newPassword))),
+        profileSessionProvider.overrideWithValue(ProfileSession(name:profile.name,directory:widget.store.folder(profile.id).path,signOut:signOut,changePassword:(oldPassword,newPassword)=>widget.store.changePassword(profile.id,oldPassword,newPassword),createRecoveryCode:(password)=>widget.store.createRecoveryCode(profile.id,password))),
         documentRepositoryProvider.overrideWithValue(DocumentRepository(db)),
         rubricRepositoryProvider.overrideWithValue(SqliteRubricRepository(db)),
         schoolRepositoryProvider.overrideWithValue(SqliteSchoolRepository(db)),
@@ -80,6 +80,32 @@ class _ProfileGateState extends State<ProfileGate>{
     setState((){active=null;container=null;database=null;busy=false;error=null;});
     // Detach widgets before disposing their providers and database.
     WidgetsBinding.instance.addPostFrameCallback((_){oldScope?.dispose();oldDb?.close();});
+  }
+  Future<void> manageLockedProfile(BuildContext dialogContext,bool recover)async{
+    if(busy||selected==null)return;
+    final id=selected!;
+    String secret='',next='',confirm='';
+    final ok=await showDialog<bool>(context:dialogContext,builder:(context)=>AlertDialog(
+      title:Text(recover?'Recupera password':'Elimina profilo'),
+      content:SizedBox(width:420,child:Column(mainAxisSize:MainAxisSize.min,children:[
+        Text(recover?'Usa il codice di emergenza salvato in precedenza.':'Elimina definitivamente archivio e backup locali di questo profilo. Le copie esportate altrove non vengono rimosse.'),
+        TextField(obscureText:true,onChanged:(v)=>secret=v,decoration:InputDecoration(labelText:recover?'Codice di recupero':'Password attuale')),
+        if(recover)...[
+          TextField(obscureText:true,onChanged:(v)=>next=v,decoration:const InputDecoration(labelText:'Nuova password')),
+          TextField(obscureText:true,onChanged:(v)=>confirm=v,decoration:const InputDecoration(labelText:'Conferma password')),
+        ],
+      ])),
+      actions:[TextButton(onPressed:()=>Navigator.pop(context,false),child:const Text('Annulla')),FilledButton(onPressed:()=>Navigator.pop(context,true),child:Text(recover?'Recupera':'Elimina definitivamente'))],
+    ));
+    if(!mounted||ok!=true)return;
+    if(recover&&(next!=confirm||next.length<12)){setState(()=>error='Controlla la nuova password.');return;}
+    setState(()=>busy=true);
+    try{
+      if(recover){await widget.store.recoverPassword(id,secret,next);}
+      else{await widget.store.deleteProfile(id,secret);}
+      if(mounted)setState((){if(!recover)selected=null;clear();error=recover?'Password aggiornata. Il codice utilizzato non è più valido.':'Profilo eliminato.';});
+    }catch(_){if(mounted)setState(()=>error='Operazione non riuscita. Controlla credenziali e archivio.');}
+    finally{if(mounted)setState(()=>busy=false);}
   }
   @override Widget build(BuildContext context){
     if(active!=null)return Listener(onPointerDown:(_)=>activity(),onPointerMove:(_)=>activity(),onPointerSignal:(_)=>activity(),child:UncontrolledProviderScope(key:ValueKey(active!.id),container:container!,child:const MaestroApp()));
@@ -108,11 +134,12 @@ class _ProfileGateState extends State<ProfileGate>{
         )))],
         const SizedBox(height:16),FilledButton(onPressed:busy?null:unlock,child:Text(create?'Crea profilo':'Accedi')),
         if(profiles.isNotEmpty)TextButton(onPressed:busy?null:()=>setState((){creating=!creating;error=null;clear();}),child:Text(create?'Torna all’accesso':'Crea un altro profilo')),
+        if(!create&&selected!=null)Builder(builder:(inner)=>Wrap(alignment:WrapAlignment.center,children:[TextButton(onPressed:busy?null:()=>manageLockedProfile(inner,true),child:const Text('Password dimenticata?')),TextButton(onPressed:busy?null:()=>manageLockedProfile(inner,false),child:const Text('Elimina profilo'))])),
         if(busy)const LinearProgressIndicator(),
         if(error!=null)Text(error!,style:const TextStyle(color:Colors.red)),
         if(widget.store.hasLegacy)const Padding(padding:EdgeInsets.only(top:12),child:Text('Archivio precedente conservato separatamente. Non viene importato automaticamente.')),
         const SizedBox(height:16),
-        const Text('Versione dimostrativa: archivi nuovi cifrati. Non inserire dati reali. Conserva la password: recupero non ancora disponibile.',textAlign:TextAlign.center),
+        const Text('Versione dimostrativa: archivi nuovi cifrati. Non inserire dati reali. Configura il codice di recupero nelle impostazioni.',textAlign:TextAlign.center),
       ]))))));
   }
 }

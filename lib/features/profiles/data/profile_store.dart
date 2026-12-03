@@ -15,6 +15,9 @@ class ProfileStore {
     if(!_index.select('PRAGMA table_info(profiles)').any((r)=>r['name']=='wrapped_key')){
       _index.execute('ALTER TABLE profiles ADD COLUMN wrapped_key TEXT');
     }
+    if(!_index.select('PRAGMA table_info(profiles)').any((r)=>r['name']=='recovery_key')){
+      _index.execute('ALTER TABLE profiles ADD COLUMN recovery_key TEXT');
+    }
   }
   final Directory root;
   final Database _index;
@@ -140,6 +143,47 @@ class ProfileStore {
       final envelope=await _wrap(id,newPassword,key);
       _index.execute('UPDATE profiles SET salt=?,verifier=?,wrapped_key=? WHERE id=?',[base64Encode(salt),base64Encode(verifier),envelope,id]);
     }finally{key.fillRange(0,key.length,0);}
+  }
+  Future<String> createRecoveryCode(String id,String password)async{
+    if(await authenticate(id,password)==null)throw StateError('Accesso negato');
+    final envelope=_index.select('SELECT wrapped_key FROM profiles WHERE id=?',[id]).single['wrapped_key'] as String?;
+    if(envelope==null)throw StateError('Apri prima il profilo');
+    final key=await _unwrap(id,password,envelope);
+    try{
+      final code=_hex(_bytes(32));
+      final wrapped=await _wrap(id,code,key);
+      _index.execute('UPDATE profiles SET recovery_key=? WHERE id=?',[wrapped,id]);
+      return code;
+    }finally{key.fillRange(0,key.length,0);}
+  }
+  Future<void> recoverPassword(String id,String code,String password)async{
+    _validatePassword(password);
+    code=code.trim().toLowerCase();
+    if(!RegExp(r'^[a-f0-9]{64}
+}
+).hasMatch(code))throw ArgumentError('Codice non valido');
+    final rows=_index.select('SELECT recovery_key FROM profiles WHERE id=?',[id]);
+    if(rows.isEmpty||rows.single['recovery_key']==null)throw StateError('Recupero non configurato');
+    final key=await _unwrap(id,code,rows.single['recovery_key'] as String);
+    try{
+      if(!File(_path(id)).existsSync())throw StateError('Archivio assente');
+      final db=_encrypted(_path(id),key);db.dispose();
+      final salt=_bytes(16),verifier=await _derive(password,salt);
+      final wrapped=await _wrap(id,password,key);
+      // Recovery code is single-use.
+      _index.execute('UPDATE profiles SET salt=?,verifier=?,wrapped_key=?,recovery_key=NULL WHERE id=?',[base64Encode(salt),base64Encode(verifier),wrapped,id]);
+    }finally{key.fillRange(0,key.length,0);}
+  }
+  /// Called only from the login screen, after explicit confirmation.
+  Future<void> deleteProfile(String id,String password)async{
+    if(await authenticate(id,password)==null)throw StateError('Accesso negato');
+    final dir=folder(id);
+    // Rename first so a failed index update can be rolled back.
+    final pending=Directory('${dir.path}.deleted-${_hex(_bytes(8))}');
+    if(dir.existsSync())dir.renameSync(pending.path);
+    try{_index.execute('DELETE FROM profiles WHERE id=?',[id]);}
+    catch(_){if(pending.existsSync())pending.renameSync(dir.path);rethrow;}
+    if(pending.existsSync())pending.deleteSync(recursive:true);
   }
   void close()=>_index.dispose();
 }
