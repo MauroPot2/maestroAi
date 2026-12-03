@@ -2,7 +2,7 @@ import 'package:sqlite3/sqlite3.dart';
 
 /// Demonstration storage only. Never store actual student data here.
 class DemoDatabase {
-  DemoDatabase(this.db) {
+  DemoDatabase(this.db,{bool seedExamples=true}) {
     try {
       db.execute('PRAGMA foreign_keys = ON');
       final version = db.select('PRAGMA user_version').single['user_version'] as int;
@@ -34,7 +34,7 @@ class DemoDatabase {
             );
             CREATE INDEX evidence_student_subject ON evidence(student_id, subject);
           """);
-          for (var grade = 1; grade <= 5; grade++) {
+          if(seedExamples)for (var grade = 1; grade <= 5; grade++) {
             final id = 'class-$grade';
             db.execute('INSERT INTO school_classes VALUES (?, ?, ?, ?)', [id, '2026/2027', grade, 'A']);
             for (var i = 1; i <= 3; i++) {
@@ -53,7 +53,7 @@ class DemoDatabase {
         try {
           db.execute("""
             CREATE TABLE schools (id TEXT PRIMARY KEY, label TEXT NOT NULL);
-            INSERT INTO schools VALUES ('demo-school', 'Istituto dimostrativo');
+            INSERT INTO schools SELECT 'demo-school', 'Istituto dimostrativo' WHERE EXISTS (SELECT 1 FROM school_classes);
             CREATE TABLE school_years (label TEXT PRIMARY KEY);
             INSERT INTO school_years SELECT DISTINCT school_year FROM school_classes;
             CREATE TABLE identities (id TEXT PRIMARY KEY, alias TEXT NOT NULL);

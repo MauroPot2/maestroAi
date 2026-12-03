@@ -65,6 +65,14 @@ class _ClassesPageState extends ConsumerState<ClassesPage>{
     final school=ref.watch(schoolRepositoryProvider);
     final repo=school is SqliteSchoolRepository?school:null;
     final institutions=repo?.schools()??{'demo-school':'Istituto di esempio'};
+    if(institutions.isEmpty){
+      return Scaffold(appBar:AppBar(title:Text(widget.archived?'Archivio storico':'Le mie classi'),automaticallyImplyLeading:false),body:WorkspaceContent(children:[
+        WorkspaceSection(title:widget.archived?'Archivio vuoto':'Configura il tuo primo istituto',icon:Icons.school_outlined,children:[
+          WorkspaceEmpty(title:'Nessun istituto presente',description:widget.archived?'Le classi archiviate saranno disponibili qui.':'Crea un istituto, aggiungi un anno scolastico e poi le tue classi.',icon:Icons.school_outlined),
+          if(!widget.archived&&repo!=null)FilledButton.icon(onPressed:()async{final v=await ask('Nuovo istituto','Nome istituto');if(mounted&&v!=null)perform(()=>schoolId=repo.addSchool(v));},icon:const Icon(Icons.add),label:const Text('Crea istituto')),
+        ]),
+      ]));
+    }
     final institution=institutions.containsKey(schoolId)?schoolId!:institutions.keys.first;
     final years=repo?.years()??school.classes().map((c)=>c.year).toSet().toList();
     final selected=years.contains(year)?year:(years.isEmpty?null:years.first);

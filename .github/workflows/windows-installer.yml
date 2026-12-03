@@ -1,7 +1,7 @@
 name: Windows installer
 on:
   push:
-    branches: ['release/rc1-windows']
+    branches: ['main', 'release/rc1-windows', 'fix/rc1-empty-profiles']
   workflow_dispatch:
 permissions:
   contents: read

@@ -13,6 +13,10 @@ void main(){
     expect(store.folder(a.id).path,isNot(store.folder(b.id).path));
     final dbA=await store.open(a,'password-demo-A'),dbB=await store.open(b,'password-demo-B');
     try{
+      for(final table in ['schools','school_years','school_classes','students','identities']){
+        expect(dbA.db.select('SELECT * FROM $table'),isEmpty);
+        expect(dbB.db.select('SELECT * FROM $table'),isEmpty);
+      }
       dbA.db.execute("INSERT INTO school_years VALUES ('2030/2031')");
       expect(dbB.db.select("SELECT * FROM school_years WHERE label='2030/2031'"),isEmpty);
       expect(dbA.db.select("SELECT * FROM school_years WHERE label='2030/2031'"),hasLength(1));
