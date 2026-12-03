@@ -8,9 +8,9 @@ class DashboardPage extends StatelessWidget {
     ('/evaluations', 'Valutazioni', 'Osservazioni e giudizi per disciplina', Icons.assignment_outlined),
     ('/rubrics', 'Prospetti di valutazione', 'Consulta i sei giudizi', Icons.fact_check_outlined),
     ('/assistant', 'Assistente didattico AI', 'Attività guidate e limiti del modello locale', Icons.auto_awesome_outlined),
-    ('/worksheets', 'Schede e verifiche', 'In sviluppo', Icons.description_outlined),
-    ('/lessons', 'Programmazione', 'In sviluppo', Icons.calendar_month_outlined),
-    ('/archive', 'Archivio storico', 'In sviluppo', Icons.archive_outlined),
+    ('/worksheets', 'Schede e verifiche', 'Crea e consulta i documenti', Icons.description_outlined),
+    ('/lessons', 'Programmazione', 'Calendario delle lezioni e registro attività', Icons.calendar_month_outlined),
+    ('/archive', 'Archivio storico', 'Consulta classi e valutazioni precedenti', Icons.archive_outlined),
   ];
 
   @override

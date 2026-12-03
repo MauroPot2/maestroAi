@@ -6,7 +6,7 @@ class DemoDatabase {
     try {
       db.execute('PRAGMA foreign_keys = ON');
       final version = db.select('PRAGMA user_version').single['user_version'] as int;
-      if (version > 6) throw StateError('Schema non supportato');
+      if (version > 7) throw StateError('Schema non supportato');
       if (version == 0) {
         db.execute('BEGIN');
         try {
@@ -137,6 +137,29 @@ class DemoDatabase {
           db.execute('COMMIT');
         }catch(_){db.execute('ROLLBACK');rethrow;}
         finally{db.execute('PRAGMA foreign_keys=ON');}
+      }
+      if(version<7){
+        db.execute('BEGIN IMMEDIATE');
+        try{
+          db.execute("""
+            CREATE TABLE lessons (
+              id TEXT PRIMARY KEY, class_id TEXT NOT NULL REFERENCES school_classes(id),
+              day TEXT NOT NULL, start_min INTEGER NOT NULL CHECK(start_min BETWEEN 0 AND 1439),
+              end_min INTEGER NOT NULL CHECK(end_min BETWEEN 1 AND 1440 AND end_min>start_min),
+              subject TEXT NOT NULL, title TEXT NOT NULL, objectives TEXT NOT NULL,
+              activities TEXT NOT NULL, status TEXT NOT NULL CHECK(status IN ('planned','done','cancelled')),
+              notes TEXT NOT NULL, completed_at TEXT
+            );
+            CREATE INDEX lessons_week ON lessons(day,start_min);
+            CREATE TABLE lesson_documents (
+              lesson_id TEXT NOT NULL REFERENCES lessons(id) ON DELETE CASCADE,
+              document_id TEXT NOT NULL REFERENCES didactic_documents(id) ON DELETE CASCADE,
+              PRIMARY KEY(lesson_id,document_id)
+            );
+          """);
+          db.execute('PRAGMA user_version=7');
+          db.execute('COMMIT');
+        }catch(_){db.execute('ROLLBACK');rethrow;}
       }
     } catch (_) {
       db.dispose();
