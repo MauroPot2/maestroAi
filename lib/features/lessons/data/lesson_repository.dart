@@ -25,7 +25,7 @@ class LessonRepository {
     'SELECT * FROM lessons WHERE day>=? AND day<? AND (? IS NULL OR class_id=?) ORDER BY day,start_min,id',
     [lessonDay(monday),lessonDay(DateTime(monday.year,monday.month,monday.day+7)),classId,classId]).map(_row).toList();
   List<Lesson> history({String? classId})=>database.db.select("SELECT * FROM lessons WHERE status='done' AND (? IS NULL OR class_id=?) ORDER BY day DESC,start_min DESC",[classId,classId]).map(_row).toList();
-  String save(Lesson lesson){
+  String save(Lesson lesson,{(String,String)? occurrence}){
     final parsed=DateTime.tryParse(lesson.day);
     if(parsed==null||lessonDay(parsed)!=lesson.day||lesson.start<0||lesson.end>1440||lesson.start>=lesson.end||lesson.title.trim().isEmpty||lesson.title.length>160||lesson.subject.trim().isEmpty||lesson.subject.length>100||[lesson.objectives,lesson.activities,lesson.notes].any((v)=>v.length>4000))throw ArgumentError('Lezione non valida');
     final db=database.db;
@@ -43,6 +43,7 @@ class LessonRepository {
       for(final doc in lesson.documents.toSet()){
         db.execute('INSERT INTO lesson_documents VALUES (?,?)',[id,doc]);
       }
+      if(occurrence!=null)db.execute('INSERT INTO timetable_occurrences VALUES (?,?,?)',[occurrence.$1,occurrence.$2,id]);
       db.execute('COMMIT');return id;
     }catch(_){db.execute('ROLLBACK');rethrow;}
   }

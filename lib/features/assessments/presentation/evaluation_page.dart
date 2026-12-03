@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../../app/workspace_components.dart';
+import '../../timetable/data/timetable_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../domain/evaluation.dart';
@@ -43,25 +45,29 @@ class _EvaluationPageState extends ConsumerState<EvaluationPage> {
     final selected = students.any((s)=>s.id==studentId)?studentId!:students.first.id;
     final rubric = ref.watch(rubricViewModelProvider);
     final evaluations = ref.watch(evaluationViewModelProvider).where((e) => e.studentId == selected);
+    final timetable=repo==null?null:TimetableRepository(repo.database);
+    final assigned=timetable?.assignments().where((a)=>a.classId==activeClass).map((a)=>a.subjectId).toSet()??<String>{};
+    final subjectOptions=<String>{...subjects,...?timetable?.subjects().where((s)=>assigned.contains(s.id)).map((s)=>s.name),subject}.toList();
     final evidence = ref.watch(evidenceViewModelProvider).where((e) => e.studentId == selected && e.subject == subject);
     return Scaffold(
-      appBar: AppBar(title: const Text('Valutazioni dimostrative'), leading: BackButton(onPressed: () => context.go('/'))),
-      body: ListView(padding: const EdgeInsets.all(24), children: [
-        const Text('Solo dati fittizi. Non inserire dati reali prima del collaudo di sicurezza.'),
+      appBar: AppBar(title: const Text('Valutazioni'), leading: BackButton(onPressed: () => context.go('/'))),
+      body: WorkspaceContent(children: [
+        const Text('Seleziona un alunno e una disciplina per consultare le osservazioni e registrare i giudizi.'),
         const SizedBox(height: 16),
-        DropdownButton<String>(value: activeClass, isExpanded: true,
-          items: [for (final c in classes) DropdownMenuItem(value: c.id, child: Text('${c.label} · ${c.year} · ${repo?.schools()[c.schoolId]??''}'))],
+        WorkspaceSection(title:'Alunno e disciplina',icon:Icons.person_outline,children:[WorkspaceFields(children:[
+        DropdownButtonFormField<String>(key:ValueKey(activeClass),initialValue: activeClass, isExpanded: true,decoration:const InputDecoration(labelText:'Classe'),
+          items: [for (final c in classes) DropdownMenuItem(value: c.id, child: Text('${c.label} · ${c.year} · ${repo?.schools()[c.schoolId]??''}',overflow:TextOverflow.ellipsis))],
           onChanged: (v) => setState(() { classId = v!; studentId = null; judgment = null; observation.clear(); })),
-        DropdownButton<String>(value: selected, isExpanded: true,
-          items: [for (final s in students) DropdownMenuItem(value: s.id, child: Text(s.alias))],
+        DropdownButtonFormField<String>(key:ValueKey(selected),initialValue: selected, isExpanded: true,decoration:const InputDecoration(labelText:'Alunno'),
+          items: [for (final s in students) DropdownMenuItem(value: s.id, child: Text(s.alias,overflow:TextOverflow.ellipsis))],
           onChanged: (v) => setState(() { studentId = v; judgment = null; observation.clear(); })),
-        DropdownButton<String>(value: subject, isExpanded: true,
-          items: [for (final s in subjects) DropdownMenuItem(value: s, child: Text(s))],
+        DropdownButtonFormField<String>(key:ValueKey(subject),initialValue: subject, isExpanded: true,decoration:const InputDecoration(labelText:'Disciplina'),
+          items: [for (final s in subjectOptions) DropdownMenuItem(value: s, child: Text(s))],
           onChanged: (v) => setState(() { subject = v!; judgment = null; observation.clear(); })),
-        const Divider(),
-        Text('Osservazioni in itinere', style: Theme.of(context).textTheme.titleLarge),
+        ])]),
+        WorkspaceSection(title:'Osservazioni in itinere',icon:Icons.notes_outlined,subtitle:'Registra evidenze durante il percorso didattico.',children:[
         TextField(controller: observation, maxLines: 3, maxLength: 500,
-          decoration: const InputDecoration(labelText: 'Osservazione fittizia')),
+          decoration: const InputDecoration(labelText: 'Osservazione')),
         OutlinedButton(onPressed: () {
           if (observation.text.trim().isEmpty) return;
           try {
@@ -71,28 +77,29 @@ class _EvaluationPageState extends ConsumerState<EvaluationPage> {
             ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Salvataggio non riuscito')));
           }
         }, child: const Text('Aggiungi osservazione')),
-        for (final item in evidence) ListTile(title: Text(item.observation)),
-        const Divider(),
-        Text('Giudizio per disciplina', style: Theme.of(context).textTheme.titleLarge),
-        DropdownButton<String>(value: activePeriod, isExpanded: true,
+        if(evidence.isEmpty)const Text('Nessuna osservazione per questa disciplina.'),
+        for (final item in evidence) ListTile(leading:const Icon(Icons.notes),title: Text(item.observation)),
+        ]),
+        WorkspaceSection(title:'Giudizio per disciplina',icon:Icons.fact_check_outlined,children:[
+        DropdownButtonFormField<String>(key:ValueKey(activePeriod),initialValue: activePeriod, isExpanded: true,decoration:const InputDecoration(labelText:'Periodo'),
           items: [for (final p in labels.entries) DropdownMenuItem(value: p.key, child: Text(p.value))],
           onChanged: (v) => setState(() { period = v!; judgment = null; })),
-        DropdownButton<SyntheticJudgment>(value: judgment, isExpanded: true, hint: const Text('Seleziona il giudizio'),
-          items: [for (final j in SyntheticJudgment.values) DropdownMenuItem(value: j, child: Text(j.label))],
-          onChanged: (v) => setState(() => judgment = v)),
+        Wrap(spacing:8,runSpacing:8,children:[for(final j in SyntheticJudgment.values)ChoiceChip(label:Text(j.label),selected:judgment==j,onSelected:(_)=>setState(()=>judgment=j))]),
         if (judgment != null) Card(child: Padding(padding: const EdgeInsets.all(16),
           child: Text(rubric.levels.firstWhere((l) => l.judgment == judgment).description))),
         FilledButton(onPressed: judgment == null ? null : () {
           try {
             ref.read(evaluationViewModelProvider.notifier).save(studentId: selected, subject: subject, period: activePeriod=='finalPeriod'?EvaluationPeriod.finalPeriod:EvaluationPeriod.first, periodId:activePeriod, judgment: judgment!);
-            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Giudizio dimostrativo registrato')));
+            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Giudizio registrato')));
           } catch (_) {
             ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Salvataggio non riuscito')));
           }
         }, child: const Text('Registra giudizio')),
-        const Divider(),
-        Text('Riepilogo individuale', style: Theme.of(context).textTheme.titleLarge),
+        ]),
+        WorkspaceSection(title:'Riepilogo individuale',icon:Icons.history,children:[
+        if(evaluations.isEmpty)const Text('Nessun giudizio ancora registrato.'),
         for (final item in evaluations) ListTile(title: Text(item.subject), subtitle: Text(labels[item.periodId]??item.periodId), trailing: Text(item.judgment.label)),
+        ]),
       ]),
     );
   }

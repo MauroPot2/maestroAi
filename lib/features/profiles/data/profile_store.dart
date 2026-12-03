@@ -75,7 +75,7 @@ class ProfileStore {
     final wrapped=await _wrap(id,password,key);
     final dir=folder(id);dir.createSync(recursive:true);
     try{
-      final db=DemoDatabase(_encrypted(_path(id),key));db.close();
+      final db=DemoDatabase(_encrypted(_path(id),key),seedExamples:false);db.close();
       _index.execute('INSERT INTO profiles(id,name,salt,verifier,wrapped_key) VALUES (?,?,?,?,?)',[id,name,base64Encode(salt),base64Encode(verifier),wrapped]);
       return TeacherProfile(id,name);
     }catch(_){dir.deleteSync(recursive:true);rethrow;}
@@ -128,7 +128,7 @@ class ProfileStore {
         }finally{check.close();}
         File(temp).renameSync(path);
       }
-      return DemoDatabase(_encrypted(path,key));
+      return DemoDatabase(_encrypted(path,key),seedExamples:false);
     }finally{key.fillRange(0,key.length,0);}
   }
   Future<void> changePassword(String id,String oldPassword,String newPassword)async{
@@ -158,7 +158,7 @@ class ProfileStore {
   }
   Future<void> recoverPassword(String id,String code,String password)async{
     _validatePassword(password);
-    code=code.trim().toLowerCase();
+    code=code.replaceAll(RegExp(r'[\s-]'),'').toLowerCase();
     if(!RegExp(r'^[a-f0-9]{64}$').hasMatch(code))throw ArgumentError('Codice non valido');
     final rows=_index.select('SELECT recovery_key FROM profiles WHERE id=?',[id]);
     if(rows.isEmpty||rows.single['recovery_key']==null)throw StateError('Recupero non configurato');
