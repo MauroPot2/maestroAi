@@ -5,6 +5,7 @@ import '../../school/data/sqlite_school_repository.dart';
 import '../../documents/presentation/document_providers.dart';
 import '../../documents/presentation/document_editor.dart';
 import '../data/lesson_repository.dart';
+import 'week_calendar.dart';
 
 class LessonsPage extends ConsumerStatefulWidget{
   const LessonsPage({super.key});
@@ -15,45 +16,65 @@ class _LessonsPageState extends ConsumerState<LessonsPage>{
   DateTime week=monday(DateTime.now());
   String? classFilter;
   bool history=false;
+  bool calendar=true;
   static const weekdays=['Lunedì','Martedì','Mercoledì','Giovedì','Venerdì','Sabato','Domenica'];
-  Future<void> edit(LessonRepository repo,SqliteSchoolRepository school,{Lesson? original,DateTime? day})async{
+  Future<void> edit(LessonRepository repo,SqliteSchoolRepository school,{Lesson? original,DateTime? day,int? startAt})async{
     final classes=school.classes().where((c)=>!c.archived).toList();
     if(classes.isEmpty)return;
     if(original!=null&&!classes.any((c)=>c.id==original.classId))return;
     final docs=ref.read(documentRepositoryProvider)?.all()??[];
     var cls=original?.classId??(classes.any((c)=>c.id==classFilter)?classFilter!:classes.first.id);
     var date=DateTime.parse(original?.day??lessonDay(day??week));
-    var start=original?.start??480,end=original?.end??540;
+    var start=original?.start??startAt??480,end=original?.end??((startAt??480)+60);
+    String? formError;
     var title=original?.title??'',subject=original?.subject??'Italiano',objectives=original?.objectives??'',activities=original?.activities??'',notes=original?.notes??'';
     var status=original?.status??LessonStatus.planned;
     final links=<String>{...?original?.documents};
     final result=await showDialog<Lesson>(context:context,builder:(context)=>StatefulBuilder(builder:(context,update)=>AlertDialog(
       title:Text(original==null?'Nuova lezione':'Modifica lezione'),
-      content:SizedBox(width:560,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+      insetPadding:const EdgeInsets.symmetric(horizontal:20,vertical:20),
+      scrollable:true,
+      content:SizedBox(width:680,child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
         DropdownButton<String>(isExpanded:true,value:cls,items:[for(final c in classes)DropdownMenuItem(value:c.id,child:Text('${c.label} · ${school.schools()[c.schoolId]} · ${c.year}',overflow:TextOverflow.ellipsis))],onChanged:(v)=>update(()=>cls=v!)),
+        const SizedBox(height:16),
         OutlinedButton.icon(icon:const Icon(Icons.calendar_today),label:Text(lessonDay(date)),onPressed:()async{
           final d=await showDatePicker(context:context,initialDate:date,firstDate:DateTime(2000),lastDate:DateTime(2100));
           if(d!=null&&context.mounted)update(()=>date=d);
         }),
-        Wrap(spacing:8,children:[
+        const SizedBox(height:12),
+        Wrap(spacing:8,runSpacing:8,children:[
           OutlinedButton(onPressed:()async{final t=await showTimePicker(context:context,initialTime:TimeOfDay(hour:start~/60,minute:start%60));if(t!=null&&context.mounted)update(()=>start=t.hour*60+t.minute);},child:Text('Inizio ${lessonTime(start)}')),
           OutlinedButton(onPressed:()async{final t=await showTimePicker(context:context,initialTime:TimeOfDay(hour:end==1440?23:end~/60,minute:end==1440?59:end%60));if(t!=null&&context.mounted)update(()=>end=t.hour*60+t.minute);},child:Text('Fine ${lessonTime(end)}')),
         ]),
-        TextFormField(initialValue:subject,maxLength:100,decoration:const InputDecoration(labelText:'Disciplina'),onChanged:(v)=>subject=v),
-        TextFormField(initialValue:title,maxLength:160,decoration:const InputDecoration(labelText:'Titolo lezione'),onChanged:(v)=>title=v),
-        TextFormField(initialValue:objectives,maxLines:3,maxLength:4000,decoration:const InputDecoration(labelText:'Obiettivi didattici'),onChanged:(v)=>objectives=v),
-        TextFormField(initialValue:activities,maxLines:3,maxLength:4000,decoration:const InputDecoration(labelText:'Attività previste'),onChanged:(v)=>activities=v),
+        const SizedBox(height:20),
+        TextFormField(initialValue:subject,maxLength:100,decoration:const InputDecoration(counterText:'',labelText:'Disciplina'),onChanged:(v)=>subject=v),
+        const SizedBox(height:16),
+        TextFormField(initialValue:title,maxLength:160,decoration:const InputDecoration(counterText:'',labelText:'Titolo lezione'),onChanged:(v)=>title=v),
+        const SizedBox(height:24),
+        Text('Contenuti didattici',style:Theme.of(context).textTheme.titleMedium),
+        const SizedBox(height:12),
+        TextFormField(initialValue:objectives,maxLines:3,maxLength:4000,decoration:const InputDecoration(counterText:'',labelText:'Obiettivi didattici'),onChanged:(v)=>objectives=v),
+        const SizedBox(height:16),
+        TextFormField(initialValue:activities,maxLines:3,maxLength:4000,decoration:const InputDecoration(counterText:'',labelText:'Attività previste'),onChanged:(v)=>activities=v),
+        const SizedBox(height:20),
         DropdownButton<LessonStatus>(value:status,items:const [DropdownMenuItem(value:LessonStatus.planned,child:Text('Pianificata')),DropdownMenuItem(value:LessonStatus.done,child:Text('Svolta')),DropdownMenuItem(value:LessonStatus.cancelled,child:Text('Annullata'))],onChanged:(v)=>update(()=>status=v!)),
-        TextFormField(initialValue:notes,maxLines:3,maxLength:4000,decoration:const InputDecoration(labelText:'Registro attività svolte / note'),onChanged:(v)=>notes=v),
-        const Text('Documenti collegati'),
+        const SizedBox(height:16),
+        TextFormField(initialValue:notes,maxLines:3,maxLength:4000,decoration:const InputDecoration(counterText:'',labelText:'Registro attività svolte / note'),onChanged:(v)=>notes=v),
+        const SizedBox(height:20),
+        Text('Documenti collegati',style:Theme.of(context).textTheme.titleMedium),
         if(docs.isEmpty)const Text('Nessuna scheda salvata.'),
         for(final d in docs)CheckboxListTile(value:links.contains(d.id),title:Text(d.document.title),subtitle:Text('${d.document.subject} · Classe ${d.document.grade}'),onChanged:(v)=>update(()=>v==true?links.add(d.id):links.remove(d.id))),
-      ]))),
-      actions:[TextButton(onPressed:()=>Navigator.pop(context),child:const Text('Annulla')),FilledButton(onPressed:()=>Navigator.pop(context,Lesson(id:original?.id??'',classId:cls,day:lessonDay(date),start:start,end:end,subject:subject,title:title,objectives:objectives,activities:activities,notes:notes,status:status,documents:links.toList())),child:const Text('Salva'))],
+        if(formError!=null)Padding(padding:const EdgeInsets.only(top:12),child:Text(formError!,style:TextStyle(color:Theme.of(context).colorScheme.error))),
+      ])),
+      actions:[TextButton(onPressed:()=>Navigator.pop(context),child:const Text('Annulla')),FilledButton(onPressed:(){
+        if(title.trim().isEmpty||subject.trim().isEmpty||start>=end){update(()=>formError='Inserisci titolo, disciplina e un orario valido.');return;}
+        final candidate=Lesson(id:original?.id??'',classId:cls,day:lessonDay(date),start:start,end:end,subject:subject,title:title,objectives:objectives,activities:activities,notes:notes,status:status,documents:links.toList());
+        try{repo.save(candidate);Navigator.pop(context,candidate);}
+        catch(_){update(()=>formError='Impossibile salvare. Verifica gli orari, eventuali sovrapposizioni e la classe.');}
+      },child:const Text('Salva'))],
     )));
     if(!mounted||result==null)return;
-    try{repo.save(result);setState((){});}
-    catch(_){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Salvataggio non riuscito: controlla titolo, orari, sovrapposizioni e classe.')));}
+    setState(()=>week=monday(DateTime.parse(result.day)));
   }
   Future<void> remove(LessonRepository repo,Lesson l)async{
     final ok=await showDialog<bool>(context:context,builder:(context)=>AlertDialog(title:const Text('Eliminare la lezione?'),content:const Text('La lezione sarà rimossa, le schede collegate rimarranno in archivio.'),actions:[TextButton(onPressed:()=>Navigator.pop(context,false),child:const Text('Annulla')),FilledButton(onPressed:()=>Navigator.pop(context,true),child:const Text('Elimina'))]));
@@ -89,8 +110,17 @@ class _LessonsPageState extends ConsumerState<LessonsPage>{
           Text('${lessonDay(week)} – ${lessonDay(DateTime(week.year,week.month,week.day+6))}'),
           IconButton(tooltip:'Settimana successiva',onPressed:()=>setState(()=>week=DateTime(week.year,week.month,week.day+7)),icon:const Icon(Icons.chevron_right)),
           TextButton(onPressed:()=>setState(()=>week=monday(DateTime.now())),child:const Text('Oggi')),
+          OutlinedButton.icon(onPressed:()=>setState(()=>calendar=!calendar),icon:Icon(calendar?Icons.view_agenda_outlined:Icons.calendar_view_week),label:Text(calendar?'Elenco':'Calendario')),
+          FilledButton.icon(onPressed:classes.any((c)=>!c.archived)?()=>edit(repo,school,day:week):null,icon:const Icon(Icons.add),label:const Text('Nuova lezione')),
         ]),
-        for(var i=0;i<7;i++)...[
+        if(calendar)...[
+          const SizedBox(height:12),
+          WeekCalendar(week:week,lessons:lessons,classLabels:{for(final c in classes)c.id:c.label},onCreate:classes.any((c)=>!c.archived)?(day,start)=>edit(repo,school,day:day,startAt:start):null,onOpen:(l)async{
+            await showDialog<void>(context:context,builder:(dialog)=>AlertDialog(title:Text(l.title),scrollable:true,content:SizedBox(width:520,child:card(l)),actions:[TextButton(onPressed:()=>Navigator.pop(dialog),child:const Text('Chiudi'))]));
+            if(mounted)setState((){});
+          }),
+          if(lessons.any((l)=>l.status==LessonStatus.cancelled))const Padding(padding:EdgeInsets.only(top:12),child:Text('Le lezioni annullate sono consultabili nella vista Elenco.')),
+        ]else for(var i=0;i<7;i++)...[
           Row(children:[Expanded(child:Text('${weekdays[i]} · ${lessonDay(DateTime(week.year,week.month,week.day+i))}',style:Theme.of(context).textTheme.titleMedium)),IconButton(tooltip:'Aggiungi lezione',onPressed:classes.any((c)=>!c.archived)?()=>edit(repo,school,day:DateTime(week.year,week.month,week.day+i)):null,icon:const Icon(Icons.add))]),
           for(final l in lessons.where((l)=>l.day==lessonDay(DateTime(week.year,week.month,week.day+i))))card(l),
           if(!lessons.any((l)=>l.day==lessonDay(DateTime(week.year,week.month,week.day+i))))const Padding(padding:EdgeInsets.only(bottom:12),child:Text('Nessuna lezione')),
