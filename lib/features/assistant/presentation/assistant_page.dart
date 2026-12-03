@@ -60,7 +60,7 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
     elapsedTimer?.cancel();
     elapsedTimer=Timer.periodic(const Duration(seconds:1),(_){if(mounted)setState(()=>elapsed++);});
     try{
-      final raw=await client.generateStructured(model,input.preview+'\nRestituisci solo JSON. Ogni blocco contiene kind, text, answer, options, points. Per risposta multipla answer coincide con una opzione. Per vero/falso answer è Vero o Falso. Per altri blocchi options è []. Separa soluzioni da consegne. Rispetta esattamente il numero di esercizi.',DidacticDocument.schema,onProgress:(characters){if(mounted&&token==generationToken)setState(()=>progress='Generazione: $characters caratteri ricevuti');});
+      final raw=await client.generateStructured(model,input.preview+'\nRestituisci solo JSON. Ogni blocco contiene kind, text, answer, options, points. Per risposta multipla answer coincide con una opzione. Per vero/falso answer è Vero o Falso. Per altri blocchi options è []. Separa soluzioni da consegne. Rispetta esattamente il numero di esercizi.',DidacticDocument.schema,onProgress:(characters){if(mounted&&token==generationToken)setState(()=>progress='Preparazione del documento…');});
       if(!mounted||token!=generationToken)return;
       final doc=DidacticDocument.decode(raw,subject:input.subject,grade:input.grade,expectedCount:input.requiresCount?input.count:null);
       if(!mounted)return;
@@ -96,14 +96,14 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
       WorkspaceSection(title:'Modello locale',icon:Icons.memory,children:[
       Card(child: ListTile(
         leading: Icon(ai.error!=null?Icons.error_outline:ai.models.isNotEmpty?Icons.check_circle_outline:Icons.info_outline,color:ai.error!=null?Theme.of(context).colorScheme.error:Theme.of(context).colorScheme.primary),
-        title: Text(ai.busy?'Preparazione motore locale…':ai.error!=null?'Motore locale non collegato':ai.models.isNotEmpty?'Modelli locali rilevati':ai.checked?'Motore collegato, modello mancante':'Motore locale non collegato'),
-        subtitle: const Text('Motore dedicato su loopback, avviato dall’app con funzioni cloud disabilitate. Non inserire dati personali.'),
+        title: Text(ai.busy?'Avvio assistente locale…':ai.error!=null?'Assistente non disponibile':ai.models.isNotEmpty?'Assistente pronto':ai.checked?'Modello da scaricare':'Assistente non disponibile'),
+        subtitle: const Text('L’assistente elabora i contenuti sul computer. Non inserire dati personali.'),
       )),
       OutlinedButton(onPressed:(ai.busy||documentBusy||downloading)?null:vm.refresh,child:const Text('Rileva modelli locali')),
       if(ai.models.isNotEmpty) DropdownButton<String>(value:ai.selected,isExpanded:true,
         items:[for(final m in ai.models)DropdownMenuItem(value:m,child:Text(m))],onChanged:(ai.busy||documentBusy||downloading)?null:vm.select),
       if(ai.error!=null)SelectableText(ai.error!),
-      if(ai.checked&&ai.error==null&&ai.models.isEmpty&&!ai.busy)const Text('Motore raggiungibile. Scarica il modello per attivare l’assistente.'),
+      if(ai.checked&&ai.error==null&&ai.models.isEmpty&&!ai.busy)const Text('Scarica il modello per attivare l’assistente.'),
       if(ai.checked&&ai.error==null&&!ai.models.contains('qwen3:4b-instruct'))OutlinedButton(onPressed:ai.busy||documentBusy||downloading?null:downloadModel,child:const Text('Scarica modello consigliato')),
       if(downloading)...[LinearProgressIndicator(value:fraction),Text(progress),OutlinedButton(onPressed:()=>ref.read(localAssistantClientProvider).cancel(),child:const Text('Annulla download'))],
       ]),

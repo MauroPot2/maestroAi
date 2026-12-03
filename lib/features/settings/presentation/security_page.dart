@@ -140,14 +140,14 @@ class _SecurityPageState extends ConsumerState<SecurityPage>{
       ListTile(leading:const Icon(Icons.lock_outline),title:const Text('Password di accesso'),subtitle:const Text('Modifica le credenziali del docente'),onTap:busy||session==null?null:changePassword,trailing:const Icon(Icons.chevron_right)),
       ListTile(leading:const Icon(Icons.key_outlined),title:const Text('Codice di recupero'),subtitle:const Text('Conservalo in un luogo sicuro, fuori dal computer'),onTap:busy||session==null?null:recovery,trailing:const Icon(Icons.chevron_right)),
       ]),
-      WorkspaceSection(title:'Backup locale',icon:Icons.backup_outlined,subtitle:'Esporta e importa un singolo file cifrato, anche su un altro computer',children:[
+      WorkspaceSection(title:'Backup e ripristino',icon:Icons.backup_outlined,subtitle:'Esporta e importa un singolo file cifrato, anche su un altro computer',children:[
       const Text('Scegli dove salvare il file .maestrobackup. Conserva la password separatamente: non è recuperabile dall’app.'),
       FilledButton.icon(onPressed:busy||session==null?null:()=>run(false),icon:const Icon(Icons.save_alt),label:const Text('Esporta backup')),
       OutlinedButton.icon(onPressed:busy||session==null?null:()=>run(true),icon:const Icon(Icons.folder_open),label:const Text('Ripristina da file')),
       if(lastExport!=null)SelectableText('Ultima esportazione in questa sessione: $lastExport'),
-      if(exists)SelectableText('Vecchio backup compatibile (.enc): ${backup!.path}'),
+      if(exists)SelectableText('Backup precedente (.enc): ${backup!.path}'),
       ]),
-      const WorkspaceSection(title:'Protezione dei dati',icon:Icons.shield_outlined,children:[Text('Archivio locale cifrato per profilo. Blocco automatico dopo 10 minuti di inattività. Le copie di backup sono manuali e protette da una password separata.'),Text('Collaudo: non inserire dati reali. Le eventuali vecchie copie non cifrate della migrazione restano separate.')]),
+      const WorkspaceSection(title:'Protezione dei dati',icon:Icons.shield_outlined,children:[Text('Archivio locale cifrato per profilo. Blocco automatico dopo 10 minuti di inattività. Le copie di backup sono manuali e protette da una password separata.'),Text('Se hai archivi precedenti non cifrati, custodiscili separatamente in un luogo sicuro.')]),
       if(busy)const LinearProgressIndicator(),
       Text(message),
     ]));

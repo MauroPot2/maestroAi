@@ -1,0 +1,2 @@
+# RC1 user-facing copy
+Removed development labels from login, shell, class forms, assessment, rubric, backup, AI and lesson screens. Retained a concise preview warning on the dashboard because real student data is not approved yet. Retained genuine privacy, password and migration guidance, internal legacy identifiers, and explicit example records. Existing stored rubric sources and sample records are not rewritten. No schema or cryptography change. Validate native screens and exported materials before production.

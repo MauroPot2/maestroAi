@@ -50,9 +50,9 @@ class _EvaluationPageState extends ConsumerState<EvaluationPage> {
     final subjectOptions=<String>{...subjects,...?timetable?.subjects().where((s)=>assigned.contains(s.id)).map((s)=>s.name),subject}.toList();
     final evidence = ref.watch(evidenceViewModelProvider).where((e) => e.studentId == selected && e.subject == subject);
     return Scaffold(
-      appBar: AppBar(title: const Text('Valutazioni dimostrative'), leading: BackButton(onPressed: () => context.go('/'))),
+      appBar: AppBar(title: const Text('Valutazioni'), leading: BackButton(onPressed: () => context.go('/'))),
       body: WorkspaceContent(children: [
-        const Text('Solo dati fittizi. Non inserire dati reali prima del collaudo di sicurezza.'),
+        const Text('Seleziona un alunno e una disciplina per consultare le osservazioni e registrare i giudizi.'),
         const SizedBox(height: 16),
         WorkspaceSection(title:'Alunno e disciplina',icon:Icons.person_outline,children:[WorkspaceFields(children:[
         DropdownButtonFormField<String>(key:ValueKey(activeClass),initialValue: activeClass, isExpanded: true,decoration:const InputDecoration(labelText:'Classe'),
@@ -67,7 +67,7 @@ class _EvaluationPageState extends ConsumerState<EvaluationPage> {
         ])]),
         WorkspaceSection(title:'Osservazioni in itinere',icon:Icons.notes_outlined,subtitle:'Registra evidenze durante il percorso didattico.',children:[
         TextField(controller: observation, maxLines: 3, maxLength: 500,
-          decoration: const InputDecoration(labelText: 'Osservazione fittizia')),
+          decoration: const InputDecoration(labelText: 'Osservazione')),
         OutlinedButton(onPressed: () {
           if (observation.text.trim().isEmpty) return;
           try {
@@ -90,7 +90,7 @@ class _EvaluationPageState extends ConsumerState<EvaluationPage> {
         FilledButton(onPressed: judgment == null ? null : () {
           try {
             ref.read(evaluationViewModelProvider.notifier).save(studentId: selected, subject: subject, period: activePeriod=='finalPeriod'?EvaluationPeriod.finalPeriod:EvaluationPeriod.first, periodId:activePeriod, judgment: judgment!);
-            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Giudizio dimostrativo registrato')));
+            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Giudizio registrato')));
           } catch (_) {
             ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Salvataggio non riuscito')));
           }
