@@ -5,7 +5,7 @@ import '../database/demo_database.dart';
 
 /// Authenticated encrypted logical backup. The active demo SQLite file is NOT encrypted.
 class EncryptedBackup {
-  static const _tables=['schools','school_years','identities','school_classes','students','rubric_versions','evaluations','evidence','transitions','didactic_documents','school_period_labels','enrollment_exits','extra_periods','enrollment_transfers','lessons','lesson_documents'];
+  static const _tables=['schools','school_years','identities','school_classes','students','rubric_versions','evaluations','evidence','transitions','didactic_documents','school_period_labels','enrollment_exits','extra_periods','enrollment_transfers','lessons','lesson_documents','document_templates'];
   static const _columns=<String,List<String>>{
     'schools':['id','label'],
     'school_years':['label'],
@@ -23,6 +23,7 @@ class EncryptedBackup {
     'enrollment_transfers':['source_id','target_id','transferred_at'],
     'lessons':['id','class_id','day','start_min','end_min','subject','title','objectives','activities','status','notes','completed_at'],
     'lesson_documents':['lesson_id','document_id'],
+    'document_templates':['id','payload','updated_at'],
   };
   static final _cipher=AesGcm.with256bits();
   static final _kdf=Pbkdf2(macAlgorithm:Hmac.sha256(),iterations:600000,bits:256);
@@ -43,11 +44,13 @@ class EncryptedBackup {
     final salt=List.generate(16,(_)=>random.nextInt(256));
     final key=await _key(passphrase,salt);
     final box=await _cipher.encrypt(utf8.encode(jsonEncode(data)),secretKey:key,aad:_aad);
-    return jsonEncode({'format':1,'salt':base64Encode(salt),'nonce':base64Encode(box.nonce),
+    final encoded=jsonEncode({'format':1,'salt':base64Encode(salt),'nonce':base64Encode(box.nonce),
       'ciphertext':base64Encode(box.cipherText),'tag':base64Encode(box.mac.bytes)});
+    if(encoded.length>100000000)throw StateError('Backup troppo grande');
+    return encoded;
   }
   static Future<void> restore(DemoDatabase database,String backup,String passphrase) async {
-    if(backup.length>20000000)throw const FormatException('Backup troppo grande');
+    if(backup.length>100000000)throw const FormatException('Backup troppo grande');
     final envelope=jsonDecode(backup) as Map<String,dynamic>;
     if(envelope['format']!=1)throw const FormatException('Formato non supportato');
     final salt=base64Decode(envelope['salt'] as String);
@@ -64,6 +67,7 @@ class EncryptedBackup {
     data.putIfAbsent('enrollment_transfers',()=>[]);
     data.putIfAbsent('lessons',()=>[]);
     data.putIfAbsent('lesson_documents',()=>[]);
+    data.putIfAbsent('document_templates',()=>[]);
     if(data.length!=_tables.length||!_tables.every(data.containsKey))throw const FormatException('Schema non valido');
     database.db.execute('BEGIN IMMEDIATE');
     try {
