@@ -32,7 +32,7 @@ class DashboardPage extends ConsumerWidget {
     return Scaffold(body:LayoutBuilder(builder:(context,c){
       final columns=c.maxWidth>=960?3:c.maxWidth>=540?2:1;
       final width=(c.maxWidth-48-(columns-1)*12)/columns;
-      return ListView(padding:const EdgeInsets.all(24),children:[
+      return ListView(key:const ValueKey('dashboard-scroll'),padding:const EdgeInsets.all(24),children:[
         Text('Area di lavoro',style:Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight:FontWeight.w700)),
         Text(session==null?'Il tuo spazio didattico locale':'Bentornato, ${session.name}',style:Theme.of(context).textTheme.bodyLarge),
         const SizedBox(height:18),

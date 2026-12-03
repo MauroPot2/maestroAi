@@ -44,7 +44,7 @@ class ProfileStore {
       db.execute('PRAGMA temp_store=MEMORY');
       db.select('SELECT count(*) FROM sqlite_master');
       return db;
-    }catch(_){db.dispose();rethrow;}
+    }catch(_){db.close();rethrow;}
   }
   List<TeacherProfile> all()=>_index.select('SELECT id,name FROM profiles ORDER BY name').map((r)=>TeacherProfile(r['id'] as String,r['name'] as String)).toList();
   bool get hasLegacy=>File('${root.path}${Platform.pathSeparator}maestro_demo_v1.sqlite').existsSync();
@@ -121,11 +121,11 @@ class ProfileStore {
           source.select("SELECT sqlcipher_export('encrypted')");
           source.execute('PRAGMA encrypted.user_version=$version');
           source.execute('DETACH DATABASE encrypted');
-        }finally{source.dispose();}
+        }finally{source.close();}
         final check=_encrypted(temp,key);
         try{
           if(check.select('PRAGMA integrity_check').single.values.single!='ok')throw StateError('Migrazione non valida');
-        }finally{check.dispose();}
+        }finally{check.close();}
         File(temp).renameSync(path);
       }
       return DemoDatabase(_encrypted(path,key));
@@ -165,7 +165,7 @@ class ProfileStore {
     final key=await _unwrap(id,code,rows.single['recovery_key'] as String);
     try{
       if(!File(_path(id)).existsSync())throw StateError('Archivio assente');
-      final db=_encrypted(_path(id),key);db.dispose();
+      final db=_encrypted(_path(id),key);db.close();
       final salt=_bytes(16),verifier=await _derive(password,salt);
       final wrapped=await _wrap(id,password,key);
       // Recovery code is single-use.
@@ -183,5 +183,5 @@ class ProfileStore {
     catch(_){if(pending.existsSync())pending.renameSync(dir.path);rethrow;}
     if(pending.existsSync())pending.deleteSync(recursive:true);
   }
-  void close()=>_index.dispose();
+  void close()=>_index.close();
 }

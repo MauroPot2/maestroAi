@@ -169,10 +169,10 @@ class DemoDatabase {
         }catch(_){db.execute('ROLLBACK');rethrow;}
       }
     } catch (_) {
-      db.dispose();
+      db.close();
       rethrow;
     }
   }
   final Database db;
-  void close() => db.dispose();
+  void close() => db.close();
 }

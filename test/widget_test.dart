@@ -16,7 +16,8 @@ void main() {
   testWidgets('dashboard opens the demonstration rubric', (tester) async {
     await tester.pumpWidget(const ProviderScope(child: MaestroApp()));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.byKey(const ValueKey('home-/rubrics')));
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('home-/rubrics')), 200, scrollable:find.descendant(of:find.byKey(const ValueKey('dashboard-scroll')),matching:find.byType(Scrollable)));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('home-/rubrics')));
     await tester.pumpAndSettle();
     expect(find.text('Prospetto dimostrativo'), findsOneWidget);
