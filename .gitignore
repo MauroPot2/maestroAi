@@ -35,3 +35,6 @@ doc/api/
 *.db-*
 *.sqlite3
 *.sqlite3-*
+
+/stage/
+/dist/
