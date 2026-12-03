@@ -64,7 +64,7 @@ class _ClassesPageState extends ConsumerState<ClassesPage>{
   @override Widget build(BuildContext context){
     final school=ref.watch(schoolRepositoryProvider);
     final repo=school is SqliteSchoolRepository?school:null;
-    final institutions=repo?.schools()??{'demo-school':'Istituto dimostrativo'};
+    final institutions=repo?.schools()??{'demo-school':'Istituto di esempio'};
     final institution=institutions.containsKey(schoolId)?schoolId!:institutions.keys.first;
     final years=repo?.years()??school.classes().map((c)=>c.year).toSet().toList();
     final selected=years.contains(year)?year:(years.isEmpty?null:years.first);
@@ -73,7 +73,7 @@ class _ClassesPageState extends ConsumerState<ClassesPage>{
     final evidence=ref.watch(evidenceViewModelProvider);
     final filtered=classes.where((c)=>search.isEmpty||c.label.toLowerCase().contains(search)||school.students(c.id).any((s)=>s.alias.toLowerCase().contains(search))).toList();
     return Scaffold(appBar:AppBar(title:Text(widget.archived?'Archivio storico':'Le mie classi'),automaticallyImplyLeading:false),body:WorkspaceContent(children:[
-      WorkspaceSection(title:widget.archived?'Consulta lo storico':'Organizza le tue classi',icon:Icons.school_outlined,subtitle:'Seleziona istituto e anno scolastico. Usa solo dati fittizi durante il collaudo.',children:[
+      WorkspaceSection(title:widget.archived?'Consulta lo storico':'Organizza le tue classi',icon:Icons.school_outlined,subtitle:'Seleziona l’istituto e l’anno scolastico per gestire le classi.',children:[
       DropdownButtonFormField<String>(key:ValueKey(institution),isExpanded:true,initialValue:institution,decoration:const InputDecoration(labelText:'Istituto'),items:[for(final e in institutions.entries)DropdownMenuItem(value:e.key,child:Text(e.value,overflow:TextOverflow.ellipsis))],onChanged:(v)=>setState(()=>schoolId=v)),
       if(!widget.archived)...[
         if(repo!=null)Wrap(spacing:8,runSpacing:8,children:[
@@ -98,7 +98,7 @@ class _ClassesPageState extends ConsumerState<ClassesPage>{
           title:Text(s.alias),subtitle:repo?.hasExited(s.id)==true?const Text('Iscrizione chiusa'):null,
           children:[
             if(repo!=null&&!widget.archived&&!repo.hasExited(s.id))Wrap(spacing:8,runSpacing:8,children:[
-              TextButton(onPressed:()async{final v=await ask('Modifica alunno','Nome e cognome fittizi',initial:s.alias);if(mounted&&v!=null)perform(()=>repo.renameStudent(s.id,v));},child:const Text('Modifica')),
+              TextButton(onPressed:()async{final v=await ask('Modifica alunno','Nome e cognome',initial:s.alias);if(mounted&&v!=null)perform(()=>repo.renameStudent(s.id,v));},child:const Text('Modifica')),
               TextButton(onPressed:()=>transfer(repo,s.id,c.id),child:const Text('Trasferisci')),
               TextButton(onPressed:()async{final ok=await confirm('Chiudere iscrizione?','L’alunno non sarà più selezionabile per nuove valutazioni. Lo storico resta disponibile.');if(mounted&&ok)perform(()=>repo.exitStudent(s.id));},child:const Text('Chiudi iscrizione')),
             ]),
@@ -108,7 +108,7 @@ class _ClassesPageState extends ConsumerState<ClassesPage>{
           ],
         ),
         if(repo!=null&&!widget.archived)Wrap(spacing:8,runSpacing:8,children:[
-          OutlinedButton(onPressed:()async{final v=await ask('Nuovo alunno','Nome e cognome fittizi');if(mounted&&v!=null)perform(()=>repo.addStudent(c.id,v));},child:const Text('Aggiungi alunno')),
+          OutlinedButton(onPressed:()async{final v=await ask('Nuovo alunno','Nome e cognome');if(mounted&&v!=null)perform(()=>repo.addStudent(c.id,v));},child:const Text('Aggiungi alunno')),
           TextButton(onPressed:()=>closeClass(repo,c.id,c.grade),child:const Text('Chiudi anno per questa classe')),
         ]),
       ])),

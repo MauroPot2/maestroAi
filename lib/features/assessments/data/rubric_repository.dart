@@ -9,7 +9,7 @@ class DemoRubricRepository implements RubricRepository {
   Rubric referenceRubric() => Rubric(
     id: 'demo-reference',
     version: 1,
-    source: 'Sintesi dimostrativa del prospetto condiviso; da confermare dal docente.',
+    source: 'Prospetto di riferimento da verificare e confermare a cura del docente.',
     levels: const [
       RubricLevel(judgment: SyntheticJudgment.ottimo, description: 'Completa autonomia, situazioni nuove e complesse, originalità e capacità critica.'),
       RubricLevel(judgment: SyntheticJudgment.distinto, description: 'Autonomia, problemi difficili e linguaggio corretto con argomentazione.'),

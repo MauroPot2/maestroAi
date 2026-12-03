@@ -105,7 +105,7 @@ class _LessonsPageState extends ConsumerState<LessonsPage>{
       ]));
     }
     return Scaffold(appBar:AppBar(title:const Text('Programmazione didattica'),automaticallyImplyLeading:false),body:ListView(padding:const EdgeInsets.all(24),children:[
-      const Text('Calendario personale del docente. Utilizzare solo dati fittizi durante il collaudo.'),
+      const Text('Organizza le lezioni, collega i materiali e consulta le attività svolte.'),
       SegmentedButton<bool>(segments:const [ButtonSegment(value:false,label:Text('Settimana'),icon:Icon(Icons.calendar_view_week)),ButtonSegment(value:true,label:Text('Registro attività'),icon:Icon(Icons.history))],selected:{history},onSelectionChanged:(v)=>setState(()=>history=v.first)),
       DropdownButton<String>(isExpanded:true,value:selected??'',items:[const DropdownMenuItem(value:'',child:Text('Tutte le classi')),for(final c in classes)DropdownMenuItem(value:c.id,child:Text('${c.label} · ${school.schools()[c.schoolId]} · ${c.year}',overflow:TextOverflow.ellipsis))],onChanged:(v)=>setState(()=>classFilter=v==''?null:v)),
       if(!history)...[

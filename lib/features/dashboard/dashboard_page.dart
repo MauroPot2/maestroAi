@@ -64,7 +64,7 @@ class DashboardPage extends ConsumerWidget {
           for(final m in modules)SizedBox(width:width,child:Card(clipBehavior:Clip.antiAlias,child:InkWell(key:ValueKey('home-${m.$1}'),onTap:()=>context.go(m.$1),child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Icon(m.$4,color:MaestroTheme.teal),const SizedBox(height:10),Text(m.$2,style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w700)),Text(m.$3)]))))),
         ]),
         const SizedBox(height:16),
-        const Text('Versione di collaudo: non inserire dati reali degli alunni.'),
+        const Card(child:ListTile(leading:Icon(Icons.info_outline),title:Text('Utilizzo dell’archivio'),subtitle:Text('Questa versione è destinata alle prove. Utilizza dati di esempio, non dati personali degli alunni.'))),
       ]);
     }));
   }

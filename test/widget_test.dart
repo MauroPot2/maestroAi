@@ -20,7 +20,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('home-/rubrics')));
     await tester.pumpAndSettle();
-    expect(find.text('Prospetto dimostrativo'), findsOneWidget);
+    expect(find.text('Prospetto di valutazione'), findsOneWidget);
     expect(find.text('Ottimo'), findsOneWidget);
     expect(find.byType(BackButton), findsOneWidget);
   });

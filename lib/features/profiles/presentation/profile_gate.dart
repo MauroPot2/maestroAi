@@ -88,12 +88,15 @@ class _ProfileGateState extends State<ProfileGate>{
     String secret='',next='',confirm='';
     final ok=await showDialog<bool>(context:dialogContext,builder:(context)=>AlertDialog(
       title:Text(recover?'Recupera password':'Elimina profilo'),
-      content:SizedBox(width:420,child:Column(mainAxisSize:MainAxisSize.min,children:[
+      scrollable:true,content:SizedBox(width:420,child:Column(mainAxisSize:MainAxisSize.min,children:[
         Text(recover?'Usa il codice di emergenza salvato in precedenza.':'Elimina definitivamente archivio e backup locali di questo profilo. Le copie esportate altrove non vengono rimosse.'),
-        TextField(obscureText:true,onChanged:(v)=>secret=v,decoration:InputDecoration(labelText:recover?'Codice di recupero':'Password attuale')),
+        const SizedBox(height:16),
+        TextField(obscureText:true,enableSuggestions:false,autocorrect:false,onChanged:(v)=>secret=v,decoration:InputDecoration(labelText:recover?'Codice di recupero':'Password attuale')),
         if(recover)...[
-          TextField(obscureText:true,onChanged:(v)=>next=v,decoration:const InputDecoration(labelText:'Nuova password')),
-          TextField(obscureText:true,onChanged:(v)=>confirm=v,decoration:const InputDecoration(labelText:'Conferma password')),
+          const SizedBox(height:16),
+          TextField(obscureText:true,enableSuggestions:false,autocorrect:false,onChanged:(v)=>next=v,decoration:const InputDecoration(labelText:'Nuova password')),
+          const SizedBox(height:16),
+          TextField(obscureText:true,enableSuggestions:false,autocorrect:false,onChanged:(v)=>confirm=v,decoration:const InputDecoration(labelText:'Conferma password')),
         ],
       ])),
       actions:[TextButton(onPressed:()=>Navigator.pop(context,false),child:const Text('Annulla')),FilledButton(onPressed:()=>Navigator.pop(context,true),child:Text(recover?'Recupera':'Elimina definitivamente'))],
@@ -140,7 +143,7 @@ class _ProfileGateState extends State<ProfileGate>{
         if(error!=null)Text(error!,style:const TextStyle(color:Colors.red)),
         if(widget.store.hasLegacy)const Padding(padding:EdgeInsets.only(top:12),child:Text('Archivio precedente conservato separatamente. Non viene importato automaticamente.')),
         const SizedBox(height:16),
-        const Text('Versione dimostrativa: archivi nuovi cifrati. Non inserire dati reali. Configura il codice di recupero nelle impostazioni.',textAlign:TextAlign.center),
+        const Text('Il tuo archivio è protetto da una password. Configura il codice di recupero nelle impostazioni.',textAlign:TextAlign.center),
       ]))))))));
   }
 }

@@ -104,7 +104,7 @@ class WorkspaceShell extends ConsumerWidget {
               width: double.infinity,
               color: colors.surfaceContainerLowest,
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-              child: Row(children:[const Icon(Icons.shield_outlined,size:18,color:MaestroTheme.teal),const SizedBox(width:8),Expanded(child:Text(session==null?'Modalità locale · Collaudo':'${session.name} · Modalità locale · Collaudo',maxLines:1,overflow:TextOverflow.ellipsis)),const Text('BETA 1.1',style:TextStyle(fontSize:11,fontWeight:FontWeight.w700,color:MaestroTheme.teal))]),
+              child: Row(children:[const Icon(Icons.shield_outlined,size:18,color:MaestroTheme.teal),const SizedBox(width:8),Expanded(child:Text(session==null?'Spazio di lavoro locale':'${session.name} · Spazio di lavoro locale',maxLines:1,overflow:TextOverflow.ellipsis))]),
             ),
             Expanded(child: child),
           ])),

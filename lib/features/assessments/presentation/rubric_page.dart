@@ -12,7 +12,7 @@ class RubricPage extends ConsumerWidget {
     final values=rubric.levels.map((l)=>l.description).toList();
     var source=rubric.source;
     final ok=await showDialog<bool>(context:context,builder:(context)=>AlertDialog(
-      title:const Text('Nuova versione del prospetto demo'),
+      title:const Text('Nuova versione del prospetto'),
       content:SizedBox(width:600,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
         TextFormField(initialValue:source,decoration:const InputDecoration(labelText:'Fonte del prospetto'),onChanged:(v)=>source=v),
         for(var i=0;i<values.length;i++) Padding(padding:const EdgeInsets.symmetric(vertical:8),child:TextFormField(
@@ -31,7 +31,7 @@ class RubricPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final rubric=ref.watch(rubricViewModelProvider);
     final repository=ref.watch(rubricRepositoryProvider);
-    return Scaffold(appBar:AppBar(title:const Text('Prospetto dimostrativo'),leading:BackButton(onPressed:()=>context.go('/'))),
+    return Scaffold(appBar:AppBar(title:const Text('Prospetto di valutazione'),leading:BackButton(onPressed:()=>context.go('/'))),
       body:WorkspaceContent(children:[
         WorkspaceSection(title:'Criteri di valutazione',icon:Icons.fact_check_outlined,subtitle:'I giudizi già salvati mantengono il descrittore della versione originale.',children:[
         Text('Versione ${rubric.version} · ${rubric.source}'),
