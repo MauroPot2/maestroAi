@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/maestro_app.dart';
@@ -28,7 +30,11 @@ class _ProfileGateState extends State<ProfileGate>{
   final name=TextEditingController(),password=TextEditingController(),confirmation=TextEditingController();
   String? selected;
   bool creating=false;
+  Timer? idle;
+  void activity(){if(active==null)return;idle?.cancel();idle=Timer(const Duration(minutes:10),signOut);}
+  bool keyActivity(KeyEvent event){activity();return false;}
   @override void dispose(){
+    idle?.cancel();HardwareKeyboard.instance.removeHandler(keyActivity);
     container?.dispose();database?.close();widget.store.close();
     name.dispose();password.dispose();confirmation.dispose();super.dispose();
   }
@@ -51,9 +57,10 @@ class _ProfileGateState extends State<ProfileGate>{
         retryAfter=DateTime.now().add(Duration(seconds:failures.clamp(1,10).toInt()));
         setState(()=>error='Password non corretta.');return;
       }
-      final db=widget.store.open(profile);
+      final db=await widget.store.open(profile,pass);
+      if(!mounted){db.close();return;}
       final scope=ProviderContainer(overrides:[
-        profileSessionProvider.overrideWithValue(ProfileSession(name:profile.name,directory:widget.store.folder(profile.id).path,signOut:signOut)),
+        profileSessionProvider.overrideWithValue(ProfileSession(name:profile.name,directory:widget.store.folder(profile.id).path,signOut:signOut,changePassword:(oldPassword,newPassword)=>widget.store.changePassword(profile.id,oldPassword,newPassword))),
         documentRepositoryProvider.overrideWithValue(DocumentRepository(db)),
         rubricRepositoryProvider.overrideWithValue(SqliteRubricRepository(db)),
         schoolRepositoryProvider.overrideWithValue(SqliteSchoolRepository(db)),
@@ -61,18 +68,20 @@ class _ProfileGateState extends State<ProfileGate>{
       ]);
       clear();failures=0;retryAfter=null;
       setState((){active=profile;database=db;container=scope;creating=false;selected=profile.id;});
+      HardwareKeyboard.instance.addHandler(keyActivity);activity();
     }catch(_){if(mounted)setState(()=>error='Operazione non riuscita. Controlla il nome del profilo e l’archivio.');}
     finally{if(mounted){password.clear();confirmation.clear();setState(()=>busy=false);}}
   }
   void signOut(){
     if(active==null)return;
+    idle?.cancel();HardwareKeyboard.instance.removeHandler(keyActivity);
     final oldScope=container;final oldDb=database;
     setState((){active=null;container=null;database=null;busy=false;error=null;});
     // Detach widgets before disposing their providers and database.
     WidgetsBinding.instance.addPostFrameCallback((_){oldScope?.dispose();oldDb?.close();});
   }
   @override Widget build(BuildContext context){
-    if(active!=null)return UncontrolledProviderScope(key:ValueKey(active!.id),container:container!,child:const MaestroApp());
+    if(active!=null)return Listener(onPointerDown:(_)=>activity(),onPointerMove:(_)=>activity(),onPointerSignal:(_)=>activity(),child:UncontrolledProviderScope(key:ValueKey(active!.id),container:container!,child:const MaestroApp()));
     final profiles=widget.store.all();
     final create=creating||profiles.isEmpty;
     return MaterialApp(debugShowCheckedModeBanner:false,title:'Maestro AI',theme:ThemeData(colorScheme:ColorScheme.fromSeed(seedColor:const Color(0xFF2856A5)),useMaterial3:true),home:Scaffold(
@@ -92,7 +101,7 @@ class _ProfileGateState extends State<ProfileGate>{
         if(error!=null)Text(error!,style:const TextStyle(color:Colors.red)),
         if(widget.store.hasLegacy)const Padding(padding:EdgeInsets.only(top:12),child:Text('Archivio precedente conservato separatamente. Non viene importato automaticamente.')),
         const SizedBox(height:16),
-        const Text('Versione dimostrativa: archivi separati ma non ancora cifrati. Non inserire dati reali. Nessun recupero password disponibile in questa versione.',textAlign:TextAlign.center),
+        const Text('Versione dimostrativa: archivi nuovi cifrati. Non inserire dati reali. Conserva la password: recupero non ancora disponibile.',textAlign:TextAlign.center),
       ]))))));
   }
 }
