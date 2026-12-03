@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../app/workspace_components.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../domain/didactic_request.dart';
 import 'assistant_view_model.dart';
@@ -91,9 +92,10 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
     final vm=ref.read(assistantViewModelProvider.notifier);
     return Scaffold(
     appBar: AppBar(title: const Text('Assistente didattico AI'), automaticallyImplyLeading: false),
-    body: ListView(padding: const EdgeInsets.all(24), children: [
+    body: WorkspaceContent(children: [
+      WorkspaceSection(title:'Modello locale',icon:Icons.memory,children:[
       Card(child: ListTile(
-        leading: const Icon(Icons.info_outline),
+        leading: Icon(ai.error!=null?Icons.error_outline:ai.models.isNotEmpty?Icons.check_circle_outline:Icons.info_outline,color:ai.error!=null?Theme.of(context).colorScheme.error:Theme.of(context).colorScheme.primary),
         title: Text(ai.busy?'Preparazione motore locale…':ai.error!=null?'Motore locale non collegato':ai.models.isNotEmpty?'Modelli locali rilevati':ai.checked?'Motore collegato, modello mancante':'Motore locale non collegato'),
         subtitle: const Text('Motore dedicato su loopback, avviato dall’app con funzioni cloud disabilitate. Non inserire dati personali.'),
       )),
@@ -104,26 +106,25 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
       if(ai.checked&&ai.error==null&&ai.models.isEmpty&&!ai.busy)const Text('Motore raggiungibile. Scarica il modello per attivare l’assistente.'),
       if(ai.checked&&ai.error==null&&!ai.models.contains('qwen3:4b-instruct'))OutlinedButton(onPressed:ai.busy||documentBusy||downloading?null:downloadModel,child:const Text('Scarica modello consigliato')),
       if(downloading)...[LinearProgressIndicator(value:fraction),Text(progress),OutlinedButton(onPressed:()=>ref.read(localAssistantClientProvider).cancel(),child:const Text('Annulla download'))],
-      const SizedBox(height: 12),
-      Text('Cosa può fare il modulo previsto', style: Theme.of(context).textTheme.titleLarge),
-      const Text('Schede, verifiche, lezioni, testi semplificati, giochi e rielaborazione di testi selezionati.'),
-      const SizedBox(height: 8),
-      Text('Limiti e sicurezza', style: Theme.of(context).textTheme.titleLarge),
-      const Text('Nessuna ricerca online, notizie in tempo reale o verifica delle norme vigenti. Nessun accesso al registro degli alunni, ai file non selezionati o ai comandi del computer. Nessuna attribuzione automatica di giudizi. Revisione del docente obbligatoria. Non inserire dati personali.'),
-      const Divider(height: 32),
+      ]),
+      ExpansionTile(title:const Text('Limiti e sicurezza'),leading:const Icon(Icons.shield_outlined),children:[Padding(padding:const EdgeInsets.all(16),child:const Text('Nessuna ricerca online, notizie in tempo reale o verifica delle norme vigenti. Nessun accesso al registro degli alunni, ai file non selezionati o ai comandi del computer. Nessuna attribuzione automatica di giudizi. Revisione del docente obbligatoria. Non inserire dati personali.'))]),
+      WorkspaceSection(title:'Crea materiale didattico',icon:Icons.auto_awesome_outlined,subtitle:'Scegli cosa preparare e descrivi l’argomento.',children:[
       AbsorbPointer(absorbing:ai.busy||documentBusy||downloading,child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-      DropdownButton<DidacticTask>(value: task, isExpanded: true,
+      WorkspaceFields(children:[
+      DropdownButtonFormField<DidacticTask>(initialValue: task, isExpanded: true,decoration:const InputDecoration(labelText:'Tipo di materiale'),
         items: [for (final t in DidacticTask.values) DropdownMenuItem(value: t, child: Text(t.label))],
         onChanged: (v) => setState(() { task = v!; preview = null; })),
-      DropdownButton<int>(value: grade, isExpanded: true,
+      DropdownButtonFormField<int>(initialValue: grade, isExpanded: true,decoration:const InputDecoration(labelText:'Classe'),
         items: [for (var g = 1; g <= 5; g++) DropdownMenuItem(value: g, child: Text('Classe $gª'))],
         onChanged: (v) => setState(() { grade = v!; preview = null; })),
-      DropdownButton<String>(value: subject, isExpanded: true,
+      DropdownButtonFormField<String>(initialValue: subject, isExpanded: true,decoration:const InputDecoration(labelText:'Disciplina'),
         items: [for (final s in subjects) DropdownMenuItem(value: s, child: Text(s))],
         onChanged: (v) => setState(() { subject = v!; preview = null; })),
-      DropdownButton<String>(value: difficulty, isExpanded: true,
+      DropdownButtonFormField<String>(initialValue: difficulty, isExpanded: true,decoration:const InputDecoration(labelText:'Difficoltà'),
         items: [for (final d in ['Base', 'Intermedia', 'Avanzata']) DropdownMenuItem(value: d, child: Text(d))],
         onChanged: (v) => setState(() { difficulty = v!; preview = null; })),
+      ]),
+      const SizedBox(height:16),
       if (task == DidacticTask.worksheet || task == DidacticTask.exam) ...[
         Text('Numero di esercizi: $count'),
         Slider(min: 5, max: 30, divisions: 5, value: count.toDouble(),
@@ -133,7 +134,7 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
         decoration: const InputDecoration(labelText: 'Argomento o testo senza dati personali'),
         onChanged: (_) => setState(() => preview = null)),
       ])),
-      FilledButton(onPressed: ai.busy||documentBusy||downloading||topic.text.trim().isEmpty ? null : () {
+      OutlinedButton(onPressed: ai.busy||documentBusy||downloading||topic.text.trim().isEmpty ? null : () {
         final request = DidacticRequest(task: task, grade: grade, subject: subject,
           topic: topic.text, difficulty: difficulty, count: count);
         setState(() => preview = request.preview);
@@ -145,6 +146,7 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
         OutlinedButton(onPressed:vm.cancel,child:const Text('Annulla operazione')),
       ],
 
+      ]),
       if(ai.output!=null)...[
         const Divider(),
         Text('Bozza da revisionare · ${ai.elapsed?.inSeconds??0} s'),

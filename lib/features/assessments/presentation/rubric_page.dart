@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../app/workspace_components.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../data/sqlite_rubric_repository.dart';
@@ -31,11 +32,13 @@ class RubricPage extends ConsumerWidget {
     final rubric=ref.watch(rubricViewModelProvider);
     final repository=ref.watch(rubricRepositoryProvider);
     return Scaffold(appBar:AppBar(title:const Text('Prospetto dimostrativo'),leading:BackButton(onPressed:()=>context.go('/'))),
-      body:ListView(padding:const EdgeInsets.all(24),children:[
+      body:WorkspaceContent(children:[
+        WorkspaceSection(title:'Criteri di valutazione',icon:Icons.fact_check_outlined,subtitle:'I giudizi già salvati mantengono il descrittore della versione originale.',children:[
         Text('Versione ${rubric.version} · ${rubric.source}'),
         if(repository is SqliteRubricRepository) OutlinedButton(onPressed:()=>edit(context,ref,repository,rubric),child:const Text('Modifica descrittori')),
-        const SizedBox(height:16),
-        for(final level in rubric.levels) Card(child:ListTile(title:Text(level.judgment.label),subtitle:Text(level.description))),
+        ]),
+        const SizedBox(height:12),
+        for(final level in rubric.levels) Card(child:Padding(padding:const EdgeInsets.all(20),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(level.judgment.label,style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w700,color:Theme.of(context).colorScheme.primary)),const SizedBox(height:8),Text(level.description,style:const TextStyle(height:1.5))]))),
       ]));
   }
 }
