@@ -1,0 +1,50 @@
+name: Windows installer
+on:
+  push:
+    branches: ['feat/windows-installer']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.50.1'
+      - run: flutter create --platforms=windows --project-name maestro_ai .
+      - run: flutter pub get
+      - run: flutter analyze --no-fatal-infos
+      - run: flutter test
+      - run: flutter build windows --release
+      - name: Stage application and pinned Ollama
+        shell: pwsh
+        run: ./installer/stage-windows.ps1
+      - name: Install Inno Setup
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (!(Test-Path $iscc)) {
+            choco install innosetup --version=6.7.4 --yes --no-progress
+            if ($LASTEXITCODE -ne 0) { throw 'Inno Setup installation failed' }
+          }
+          if (!(Test-Path $iscc)) { throw 'ISCC missing' }
+          & $iscc installer\maestro_ai.iss
+          if ($LASTEXITCODE -ne 0) { throw 'Installer compilation failed' }
+      - name: Checksum
+        shell: pwsh
+        run: |
+          $hash = (Get-FileHash dist\MaestroAI-Setup.exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  MaestroAI-Setup.exe" | Set-Content dist\SHA256.txt -Encoding ascii
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MaestroAI-Windows-x64
+          path: |
+            dist/MaestroAI-Setup.exe
+            dist/SHA256.txt
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14

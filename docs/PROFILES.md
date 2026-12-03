@@ -1,0 +1,5 @@
+# Alpha 13 — local profiles
+
+Profile index SQLite stores random IDs, unique names, random salts and PBKDF2-HMAC-SHA256 (600000 iterations) password verifiers. No plaintext passwords. A fresh ProviderContainer, router and separate workspace SQLite file per session; backup path scoped to profile. Model runtime/storage shared within OS account. Sign-out disposes prior providers and database after widgets detach. New profiles use demo seed data. Legacy database and backup left untouched; no silent import. Password minimum 12 characters; in-memory retry delay only.
+
+Important: this is application-level isolation, not protection against someone with filesystem access or administrators. Active databases are plaintext. No real student data. Password recovery/change, deletion, inactivity lock, legacy import, multiple concurrent application instances and full session/async lifecycle audit are deferred. Existing exports remain wherever the teacher saved them. macOS debug CI disables sandbox to match verified local development; release entitlement policy not changed. CI and manual two-profile testing required.

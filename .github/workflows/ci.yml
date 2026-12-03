@@ -1,0 +1,37 @@
+name: Flutter CI
+on:
+  push:
+    branches: ['feat/project-foundation', 'feat/assessment-workspace', 'feat/local-persistence', 'feat/desktop-workspace', 'feat/school-lifecycle', 'feat/rubric-security', 'feat/local-ollama', 'feat/didactic-documents', 'feat/math-document-quality', 'feat/managed-local-engine', 'feat/local-multi-user', 'feat/profile-security', 'fix/profile-login-layout', 'feat/school-administration', 'fix/profile-recovery', 'fix/school-administration-complete', 'feat/lesson-planning', 'feat/advanced-document-editor', 'feat/beta1-desktop-ux', 'fix/beta1-qa', 'fix/beta1-calendar-ux']
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.50.1'
+      - run: flutter create --platforms=windows,macos --project-name maestro_ai .
+      - if: runner.os == 'macOS'
+        run: |
+          for f in macos/Runner/DebugProfile.entitlements macos/Runner/Release.entitlements; do
+            for key in com.apple.security.network.client com.apple.security.network.server com.apple.security.files.user-selected.read-write com.apple.security.print; do
+              /usr/libexec/PlistBuddy -c "Set :$key true" "$f" || /usr/libexec/PlistBuddy -c "Add :$key bool true" "$f"
+            done
+          done
+      - if: runner.os == 'macOS'
+        run: /usr/libexec/PlistBuddy -c 'Set :com.apple.security.app-sandbox false' macos/Runner/DebugProfile.entitlements
+      # Material import migration tracked separately; errors and warnings still fail.
+      - run: flutter analyze --no-fatal-infos
+      - run: flutter test
+      - if: runner.os == 'macOS'
+        run: flutter build macos
+      - if: runner.os == 'Windows'
+        run: flutter build windows

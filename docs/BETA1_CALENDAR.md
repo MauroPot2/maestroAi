@@ -1,0 +1,2 @@
+# Beta 1 calendar
+Weekly time grid, proportional events, colors by subject, seven days, horizontal scrolling on small windows, click free hour to create, click lesson to inspect, list and history retained. Cancelled lessons remain in list. Form spacing, hidden counters, scrollable content, in-dialog validation and persistence errors without losing input. No schema changes. No drag/drop or recurring lessons yet. Verify at 800x600 and 1280x800 and with very short lessons.
