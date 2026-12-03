@@ -17,6 +17,7 @@ class WorkspaceShell extends ConsumerWidget {
     ('/assistant', 'Assistente AI', Icons.auto_awesome_outlined),
     ('/worksheets', 'Schede e verifiche', Icons.description_outlined),
     ('/lessons', 'Programmazione', Icons.calendar_month_outlined),
+    ('/timetable', 'Il mio orario', Icons.schedule_outlined),
     ('/archive', 'Archivio', Icons.archive_outlined),
     ('/settings', 'Impostazioni', Icons.settings_outlined),
   ];
@@ -103,7 +104,7 @@ class WorkspaceShell extends ConsumerWidget {
               width: double.infinity,
               color: colors.surfaceContainerLowest,
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-              child: Row(children:[const Icon(Icons.shield_outlined,size:18,color:MaestroTheme.teal),const SizedBox(width:8),Expanded(child:Text(session==null?'Modalità locale · Collaudo':'${session.name} · Modalità locale · Collaudo',maxLines:1,overflow:TextOverflow.ellipsis)),const Text('BETA 1',style:TextStyle(fontSize:11,fontWeight:FontWeight.w700,color:MaestroTheme.teal))]),
+              child: Row(children:[const Icon(Icons.shield_outlined,size:18,color:MaestroTheme.teal),const SizedBox(width:8),Expanded(child:Text(session==null?'Modalità locale · Collaudo':'${session.name} · Modalità locale · Collaudo',maxLines:1,overflow:TextOverflow.ellipsis)),const Text('BETA 1.1',style:TextStyle(fontSize:11,fontWeight:FontWeight.w700,color:MaestroTheme.teal))]),
             ),
             Expanded(child: child),
           ])),

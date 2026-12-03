@@ -6,6 +6,7 @@ import '../../documents/presentation/document_providers.dart';
 import '../../documents/presentation/document_editor.dart';
 import '../data/lesson_repository.dart';
 import 'week_calendar.dart';
+import '../../timetable/data/timetable_repository.dart';
 
 class LessonsPage extends ConsumerStatefulWidget{
   const LessonsPage({super.key});
@@ -23,6 +24,8 @@ class _LessonsPageState extends ConsumerState<LessonsPage>{
     if(classes.isEmpty)return;
     if(original!=null&&!classes.any((c)=>c.id==original.classId))return;
     final docs=ref.read(documentRepositoryProvider)?.all()??[];
+    final timetable=TimetableRepository(school.database);
+    final suggested=original?.id.startsWith('slot:')??false;
     var cls=original?.classId??(classes.any((c)=>c.id==classFilter)?classFilter!:classes.first.id);
     var date=DateTime.parse(original?.day??lessonDay(day??week));
     var start=original?.start??startAt??480,end=original?.end??((startAt??480)+60);
@@ -68,8 +71,8 @@ class _LessonsPageState extends ConsumerState<LessonsPage>{
       ])),
       actions:[TextButton(onPressed:()=>Navigator.pop(context),child:const Text('Annulla')),FilledButton(onPressed:(){
         if(title.trim().isEmpty||subject.trim().isEmpty||start>=end){update(()=>formError='Inserisci titolo, disciplina e un orario valido.');return;}
-        final candidate=Lesson(id:original?.id??'',classId:cls,day:lessonDay(date),start:start,end:end,subject:subject,title:title,objectives:objectives,activities:activities,notes:notes,status:status,documents:links.toList());
-        try{repo.save(candidate);Navigator.pop(context,candidate);}
+        final candidate=Lesson(id:suggested?'':original?.id??'',classId:cls,day:lessonDay(date),start:start,end:end,subject:subject,title:title,objectives:objectives,activities:activities,notes:notes,status:status,documents:links.toList());
+        try{if(suggested){timetable.materialize(original!,candidate);}else{repo.save(candidate);}Navigator.pop(context,candidate);}
         catch(_){update(()=>formError='Impossibile salvare. Verifica gli orari, eventuali sovrapposizioni e la classe.');}
       },child:const Text('Salva'))],
     )));
@@ -79,7 +82,7 @@ class _LessonsPageState extends ConsumerState<LessonsPage>{
   Future<void> remove(LessonRepository repo,Lesson l)async{
     final ok=await showDialog<bool>(context:context,builder:(context)=>AlertDialog(title:const Text('Eliminare la lezione?'),content:const Text('La lezione sarà rimossa, le schede collegate rimarranno in archivio.'),actions:[TextButton(onPressed:()=>Navigator.pop(context,false),child:const Text('Annulla')),FilledButton(onPressed:()=>Navigator.pop(context,true),child:const Text('Elimina'))]));
     if(!mounted||ok!=true)return;
-    try{repo.remove(l.id);setState((){});}
+    try{if(l.id.startsWith('slot:')){TimetableRepository(repo.database).skip(l);}else{repo.remove(l.id);}setState((){});}
     catch(_){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Eliminazione non riuscita.')));}
   }
   @override Widget build(BuildContext context){
@@ -88,7 +91,8 @@ class _LessonsPageState extends ConsumerState<LessonsPage>{
     final repo=LessonRepository(school.database);
     final classes=school.classes();
     final selected=classes.any((c)=>c.id==classFilter)?classFilter:null;
-    final lessons=history?repo.history(classId:selected):repo.week(week,classId:selected);
+    final timetable=TimetableRepository(school.database);
+    final lessons=history?repo.history(classId:selected):[...repo.week(week,classId:selected),...timetable.suggestions(week,classId:selected)]..sort((a,b){final d=a.day.compareTo(b.day);return d==0?a.start.compareTo(b.start):d;});
     final docs=ref.watch(documentRepositoryProvider)?.all()??[];
     Widget card(Lesson l){
       final c=classes.firstWhere((c)=>c.id==l.classId);
@@ -115,7 +119,7 @@ class _LessonsPageState extends ConsumerState<LessonsPage>{
         ]),
         if(calendar)...[
           const SizedBox(height:12),
-          WeekCalendar(week:week,lessons:lessons,classLabels:{for(final c in classes)c.id:c.label},onCreate:classes.any((c)=>!c.archived)?(day,start)=>edit(repo,school,day:day,startAt:start):null,onOpen:(l)async{
+          WeekCalendar(week:week,lessons:lessons,subjectColors:{for(final s in timetable.subjects())s.name:s.color},classLabels:{for(final c in classes)c.id:c.label},onCreate:classes.any((c)=>!c.archived)?(day,start)=>edit(repo,school,day:day,startAt:start):null,onOpen:(l)async{
             await showDialog<void>(context:context,builder:(dialog)=>AlertDialog(title:Text(l.title),scrollable:true,content:SizedBox(width:520,child:card(l)),actions:[TextButton(onPressed:()=>Navigator.pop(dialog),child:const Text('Chiudi'))]));
             if(mounted)setState((){});
           }),

@@ -5,7 +5,7 @@ import '../database/demo_database.dart';
 
 /// Authenticated encrypted logical backup. The active demo SQLite file is NOT encrypted.
 class EncryptedBackup {
-  static const _tables=['schools','school_years','identities','school_classes','students','rubric_versions','evaluations','evidence','transitions','didactic_documents','school_period_labels','enrollment_exits','extra_periods','enrollment_transfers','lessons','lesson_documents','document_templates'];
+  static const _tables=['schools','school_years','identities','school_classes','students','rubric_versions','evaluations','evidence','transitions','didactic_documents','school_period_labels','enrollment_exits','extra_periods','enrollment_transfers','lessons','lesson_documents','document_templates','teacher_subjects','teaching_assignments','timetable_slots','timetable_exceptions','timetable_occurrences'];
   static const _columns=<String,List<String>>{
     'schools':['id','label'],
     'school_years':['label'],
@@ -24,6 +24,11 @@ class EncryptedBackup {
     'lessons':['id','class_id','day','start_min','end_min','subject','title','objectives','activities','status','notes','completed_at'],
     'lesson_documents':['lesson_id','document_id'],
     'document_templates':['id','payload','updated_at'],
+    'teacher_subjects':['id','name','color','objectives'],
+    'teaching_assignments':['id','class_id','subject_id'],
+    'timetable_slots':['id','assignment_id','weekday','start_min','end_min','valid_from','valid_until'],
+    'timetable_exceptions':['id','day','reason','slot_id'],
+    'timetable_occurrences':['slot_id','day','lesson_id'],
   };
   static final _cipher=AesGcm.with256bits();
   static final _kdf=Pbkdf2(macAlgorithm:Hmac.sha256(),iterations:600000,bits:256);
@@ -68,6 +73,7 @@ class EncryptedBackup {
     data.putIfAbsent('lessons',()=>[]);
     data.putIfAbsent('lesson_documents',()=>[]);
     data.putIfAbsent('document_templates',()=>[]);
+    for(final t in ['teacher_subjects','teaching_assignments','timetable_slots','timetable_exceptions','timetable_occurrences']){data.putIfAbsent(t,()=>[]);}
     if(data.length!=_tables.length||!_tables.every(data.containsKey))throw const FormatException('Schema non valido');
     database.db.execute('BEGIN IMMEDIATE');
     try {

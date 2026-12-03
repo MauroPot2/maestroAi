@@ -9,6 +9,7 @@ import 'workspace_shell.dart';
 import '../features/documents/presentation/documents_page.dart';
 import '../features/settings/presentation/security_page.dart';
 import '../features/lessons/presentation/lessons_page.dart';
+import '../features/timetable/presentation/timetable_page.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final router = GoRouter(routes: [
@@ -22,6 +23,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         GoRoute(path: '/assistant', builder: (_, _) => const AssistantPage()),
         GoRoute(path: '/worksheets', builder: (_, _) => const DocumentsPage()),
         GoRoute(path: '/lessons', builder: (_, _) => const LessonsPage()),
+        GoRoute(path: '/timetable', builder: (_, _) => const TimetablePage()),
         GoRoute(path: '/archive', builder: (_, _) => const ClassesPage(archived: true)),
         GoRoute(path: '/settings', builder: (_, _) => const SecurityPage()),
       ],

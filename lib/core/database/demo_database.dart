@@ -6,7 +6,7 @@ class DemoDatabase {
     try {
       db.execute('PRAGMA foreign_keys = ON');
       final version = db.select('PRAGMA user_version').single['user_version'] as int;
-      if (version > 8) throw StateError('Schema non supportato');
+      if (version > 9) throw StateError('Schema non supportato');
       if (version == 0) {
         db.execute('BEGIN');
         try {
@@ -166,6 +166,19 @@ class DemoDatabase {
         try{
           db.execute('CREATE TABLE document_templates (id TEXT PRIMARY KEY,payload TEXT NOT NULL,updated_at TEXT NOT NULL)');
           db.execute('PRAGMA user_version=8');db.execute('COMMIT');
+        }catch(_){db.execute('ROLLBACK');rethrow;}
+      }
+      if(version<9){
+        db.execute('BEGIN IMMEDIATE');
+        try{
+          db.execute("""
+            CREATE TABLE teacher_subjects(id TEXT PRIMARY KEY,name TEXT NOT NULL COLLATE NOCASE UNIQUE,color INTEGER NOT NULL CHECK(color BETWEEN 0 AND 5),objectives TEXT NOT NULL);
+            CREATE TABLE teaching_assignments(id TEXT PRIMARY KEY,class_id TEXT NOT NULL REFERENCES school_classes(id),subject_id TEXT NOT NULL REFERENCES teacher_subjects(id),UNIQUE(class_id,subject_id));
+            CREATE TABLE timetable_slots(id TEXT PRIMARY KEY,assignment_id TEXT NOT NULL REFERENCES teaching_assignments(id),weekday INTEGER NOT NULL CHECK(weekday BETWEEN 1 AND 7),start_min INTEGER NOT NULL CHECK(start_min BETWEEN 0 AND 1439),end_min INTEGER NOT NULL CHECK(end_min BETWEEN 1 AND 1440 AND end_min>start_min),valid_from TEXT NOT NULL,valid_until TEXT NOT NULL CHECK(valid_until>=valid_from));
+            CREATE TABLE timetable_exceptions(id TEXT PRIMARY KEY,day TEXT NOT NULL,reason TEXT NOT NULL,slot_id TEXT REFERENCES timetable_slots(id));
+            CREATE TABLE timetable_occurrences(slot_id TEXT NOT NULL REFERENCES timetable_slots(id),day TEXT NOT NULL,lesson_id TEXT UNIQUE REFERENCES lessons(id) ON DELETE SET NULL,PRIMARY KEY(slot_id,day));
+          """);
+          db.execute('PRAGMA user_version=9');db.execute('COMMIT');
         }catch(_){db.execute('ROLLBACK');rethrow;}
       }
     } catch (_) {

@@ -7,6 +7,7 @@ import '../assessments/presentation/evaluation_view_model.dart';
 import '../documents/presentation/document_providers.dart';
 import '../school/data/sqlite_school_repository.dart';
 import '../lessons/data/lesson_repository.dart';
+import '../timetable/data/timetable_repository.dart';
 
 class DashboardPage extends ConsumerWidget {
   const DashboardPage({super.key});
@@ -17,6 +18,7 @@ class DashboardPage extends ConsumerWidget {
     ('/assistant','Assistente didattico AI','Genera materiale in locale',Icons.auto_awesome_outlined),
     ('/worksheets','Schede e verifiche','Documenti e modelli personali',Icons.description_outlined),
     ('/lessons','Programmazione','Calendario e attività svolte',Icons.calendar_month_outlined),
+    ('/timetable','Il mio orario','Materie, classi e orario ricorrente',Icons.schedule_outlined),
     ('/archive','Archivio storico','Classi e valutazioni precedenti',Icons.archive_outlined),
   ];
   @override Widget build(BuildContext context,WidgetRef ref){
@@ -28,7 +30,7 @@ class DashboardPage extends ConsumerWidget {
     final docs=ref.watch(documentRepositoryProvider)?.all()??[];
     final now=DateTime.now();
     final monday=DateTime(now.year,now.month,now.day-now.weekday+1);
-    final upcoming=sqlite==null?<Lesson>[]:LessonRepository(sqlite.database).week(monday).where((l)=>l.day==lessonDay(now)&&l.status!=LessonStatus.cancelled).toList();
+    final upcoming=sqlite==null?<Lesson>[]:[...LessonRepository(sqlite.database).week(monday),...TimetableRepository(sqlite.database).suggestions(monday)].where((l)=>l.day==lessonDay(now)&&l.status!=LessonStatus.cancelled).toList();
     return Scaffold(body:LayoutBuilder(builder:(context,c){
       final columns=c.maxWidth>=960?3:c.maxWidth>=540?2:1;
       final width=(c.maxWidth-48-(columns-1)*12)/columns;

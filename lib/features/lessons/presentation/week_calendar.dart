@@ -3,10 +3,12 @@ import 'package:flutter/material.dart';
 import '../data/lesson_repository.dart';
 
 class WeekCalendar extends StatelessWidget {
-  const WeekCalendar({required this.week,required this.lessons,required this.classLabels,required this.onOpen,this.onCreate,super.key});
+  const WeekCalendar({required this.week,required this.lessons,required this.classLabels,required this.onOpen,this.onCreate,this.subjectColors=const {},super.key});
   final DateTime week;
   final List<Lesson> lessons;
   final Map<String,String> classLabels;
+  final Map<String,int> subjectColors;
+  int colorFor(String subject)=>subjectColors[subject]??colorIndex(subject);
   final void Function(Lesson) onOpen;
   final void Function(DateTime,int)? onCreate;
   static const days=['Lun','Mar','Mer','Gio','Ven','Sab','Dom'];
@@ -43,12 +45,12 @@ class WeekCalendar extends StatelessWidget {
               for(final l in lessons.where((l)=>l.day==lessonDay(DateTime(week.year,week.month,week.day+i))&&l.status!=LessonStatus.cancelled))
                 Positioned(top:(l.start-first*60)*scale+1,left:3,right:3,height:math.max(1.0,(l.end-l.start)*scale-2),child:Tooltip(
                   message:'${lessonTime(l.start)} – ${lessonTime(l.end)} · ${l.subject} · ${l.title}',
-                  child:Material(color:palette[colorIndex(l.subject)],borderRadius:BorderRadius.circular(7),clipBehavior:Clip.antiAlias,child:InkWell(
+                  child:Material(color:palette[colorFor(l.subject)],borderRadius:BorderRadius.circular(7),clipBehavior:Clip.antiAlias,child:InkWell(
                     key:ValueKey('calendar-lesson-${l.id}'),onTap:()=>onOpen(l),
                     child:LayoutBuilder(builder:(context,c)=>Padding(padding:EdgeInsets.symmetric(horizontal:6,vertical:c.maxHeight>=40?4:0),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-                      if(c.maxHeight>=48)Text('${lessonTime(l.start)}–${lessonTime(l.end)}',maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(fontSize:10,color:inks[colorIndex(l.subject)])),
-                      if(c.maxHeight>=15)Expanded(child:Align(alignment:Alignment.topLeft,child:Text(l.title,maxLines:c.maxHeight>=70?2:1,overflow:TextOverflow.ellipsis,style:TextStyle(fontSize:12,fontWeight:FontWeight.w700,color:inks[colorIndex(l.subject)])))),
-                      if(c.maxHeight>=90)Text('${l.subject} · ${classLabels[l.classId]??''}',maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(fontSize:11,color:inks[colorIndex(l.subject)])),
+                      if(c.maxHeight>=48)Text('${lessonTime(l.start)}–${lessonTime(l.end)}',maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(fontSize:10,color:inks[colorFor(l.subject)])),
+                      if(c.maxHeight>=15)Expanded(child:Align(alignment:Alignment.topLeft,child:Text(l.title,maxLines:c.maxHeight>=70?2:1,overflow:TextOverflow.ellipsis,style:TextStyle(fontSize:12,fontWeight:FontWeight.w700,color:inks[colorFor(l.subject)])))),
+                      if(c.maxHeight>=90)Text('${l.subject} · ${classLabels[l.classId]??''}',maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(fontSize:11,color:inks[colorFor(l.subject)])),
                     ]))),
                   )),
                 )),
