@@ -24,6 +24,10 @@ class ManagedOllama {
     ];
   }
   static Future<String?> findExecutable()async{
+    if(Platform.isWindows){
+      final bundled=File('${File(Platform.resolvedExecutable).parent.path}\\ollama\\ollama.exe');
+      if(await bundled.exists())return bundled.path;
+    }
     for(final path in candidates(Platform.environment,windows:Platform.isWindows)){
       if(await File(path).exists())return path;
     }
@@ -46,6 +50,8 @@ class ManagedOllama {
       final process=await Process.start(executable,['serve'],environment:{
         'OLLAMA_HOST':'127.0.0.1:$port',
         'OLLAMA_NO_CLOUD':'1',
+        if(Platform.isWindows&&Platform.environment['LOCALAPPDATA']!=null)
+          'OLLAMA_MODELS':'${Platform.environment['LOCALAPPDATA']}\\MaestroAI\\models',
         'OLLAMA_ORIGINS':'http://127.0.0.1',
       },runInShell:false);
       if(_closed){process.kill();throw const OllamaFailure('Avvio annullato.');}
