@@ -16,6 +16,7 @@ void main() {
   testWidgets('dashboard opens the demonstration rubric', (tester) async {
     await tester.pumpWidget(const ProviderScope(child: MaestroApp()));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const ValueKey('home-/rubrics')));
     await tester.tap(find.byKey(const ValueKey('home-/rubrics')));
     await tester.pumpAndSettle();
     expect(find.text('Prospetto dimostrativo'), findsOneWidget);

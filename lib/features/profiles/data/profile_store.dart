@@ -159,9 +159,7 @@ class ProfileStore {
   Future<void> recoverPassword(String id,String code,String password)async{
     _validatePassword(password);
     code=code.trim().toLowerCase();
-    if(!RegExp(r'^[a-f0-9]{64}
-}
-).hasMatch(code))throw ArgumentError('Codice non valido');
+    if(!RegExp(r'^[a-f0-9]{64}$').hasMatch(code))throw ArgumentError('Codice non valido');
     final rows=_index.select('SELECT recovery_key FROM profiles WHERE id=?',[id]);
     if(rows.isEmpty||rows.single['recovery_key']==null)throw StateError('Recupero non configurato');
     final key=await _unwrap(id,code,rows.single['recovery_key'] as String);
