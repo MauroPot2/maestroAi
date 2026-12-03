@@ -1,7 +1,7 @@
 name: Flutter CI
 on:
   push:
-    branches: ['feat/project-foundation', 'feat/assessment-workspace', 'feat/local-persistence', 'feat/desktop-workspace', 'feat/school-lifecycle', 'feat/rubric-security', 'feat/local-ollama', 'feat/didactic-documents', 'feat/math-document-quality', 'feat/managed-local-engine', 'feat/local-multi-user', 'feat/profile-security', 'fix/profile-login-layout']
+    branches: ['feat/project-foundation', 'feat/assessment-workspace', 'feat/local-persistence', 'feat/desktop-workspace', 'feat/school-lifecycle', 'feat/rubric-security', 'feat/local-ollama', 'feat/didactic-documents', 'feat/math-document-quality', 'feat/managed-local-engine', 'feat/local-multi-user', 'feat/profile-security', 'fix/profile-login-layout', 'feat/school-administration']
   pull_request:
 permissions:
   contents: read

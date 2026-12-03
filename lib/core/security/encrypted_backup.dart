@@ -5,7 +5,7 @@ import '../database/demo_database.dart';
 
 /// Authenticated encrypted logical backup. The active demo SQLite file is NOT encrypted.
 class EncryptedBackup {
-  static const _tables=['schools','school_years','identities','school_classes','students','rubric_versions','evaluations','evidence','transitions','didactic_documents'];
+  static const _tables=['schools','school_years','identities','school_classes','students','rubric_versions','evaluations','evidence','transitions','didactic_documents','school_period_labels','enrollment_exits'];
   static const _columns=<String,List<String>>{
     'schools':['id','label'],
     'school_years':['label'],
@@ -17,6 +17,8 @@ class EncryptedBackup {
     'evidence':['id','student_id','subject','observation','recorded_at'],
     'transitions':['source_id','target_id','closed_at'],
     'didactic_documents':['id','payload','updated_at'],
+    'school_period_labels':['school_id','school_year','first_label','final_label'],
+    'enrollment_exits':['student_id','exited_at'],
   };
   static final _cipher=AesGcm.with256bits();
   static final _kdf=Pbkdf2(macAlgorithm:Hmac.sha256(),iterations:600000,bits:256);
@@ -52,6 +54,8 @@ class EncryptedBackup {
     final plain=await _cipher.decrypt(SecretBox(base64Decode(envelope['ciphertext'] as String),nonce:nonce,mac:Mac(tag)),secretKey:key,aad:_aad);
     final data=jsonDecode(utf8.decode(plain)) as Map<String,dynamic>;
     if(!data.containsKey('didactic_documents'))data['didactic_documents']=database.db.select('SELECT * FROM didactic_documents').map((r)=>[r['id'],r['payload'],r['updated_at']]).toList();
+    data.putIfAbsent('school_period_labels',()=>[]);
+    data.putIfAbsent('enrollment_exits',()=>[]);
     if(data.length!=_tables.length||!_tables.every(data.containsKey))throw const FormatException('Schema non valido');
     database.db.execute('BEGIN IMMEDIATE');
     try {

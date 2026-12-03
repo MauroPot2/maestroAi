@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../domain/evaluation.dart';
+import '../../school/data/sqlite_school_repository.dart';
 import '../domain/rubric.dart';
 import 'evaluation_view_model.dart';
 import 'rubric_view_model.dart';
@@ -31,10 +32,14 @@ class _EvaluationPageState extends ConsumerState<EvaluationPage> {
   @override
   Widget build(BuildContext context) {
     final school = ref.watch(schoolRepositoryProvider);
-    final classes = school.classes().where((c)=>!c.archived && school.students(c.id).isNotEmpty).toList();
+    final repo=school is SqliteSchoolRepository?school:null;
+    final classes = school.classes().where((c)=>!c.archived && (repo?.activeStudents(c.id)??school.students(c.id)).isNotEmpty).toList();
     if(classes.isEmpty) return const Scaffold(body:Center(child:Text('Nessuna classe attiva con alunni.')));
     final activeClass = classes.any((c)=>c.id==classId)?classId:classes.first.id;
-    final students = school.students(activeClass);
+    final students = repo?.activeStudents(activeClass)??school.students(activeClass);
+    final c=classes.firstWhere((c)=>c.id==activeClass);
+    final labels=repo?.periodLabels(c.schoolId,c.year)??('Primo periodo','Finale');
+    String label(EvaluationPeriod p)=>p==EvaluationPeriod.first?labels.$1:labels.$2;
     final selected = students.any((s)=>s.id==studentId)?studentId!:students.first.id;
     final rubric = ref.watch(rubricViewModelProvider);
     final evaluations = ref.watch(evaluationViewModelProvider).where((e) => e.studentId == selected);
@@ -42,10 +47,10 @@ class _EvaluationPageState extends ConsumerState<EvaluationPage> {
     return Scaffold(
       appBar: AppBar(title: const Text('Valutazioni dimostrative'), leading: BackButton(onPressed: () => context.go('/'))),
       body: ListView(padding: const EdgeInsets.all(24), children: [
-        const Text('Solo dati fittizi. L’archivio dimostrativo locale non è cifrato: non inserire dati reali.'),
+        const Text('Solo dati fittizi. Non inserire dati reali prima del collaudo di sicurezza.'),
         const SizedBox(height: 16),
         DropdownButton<String>(value: activeClass, isExpanded: true,
-          items: [for (final c in classes) DropdownMenuItem(value: c.id, child: Text('${c.label} · ${c.year}'))],
+          items: [for (final c in classes) DropdownMenuItem(value: c.id, child: Text('${c.label} · ${c.year} · ${repo?.schools()[c.schoolId]??''}'))],
           onChanged: (v) => setState(() { classId = v!; studentId = null; judgment = null; observation.clear(); })),
         DropdownButton<String>(value: selected, isExpanded: true,
           items: [for (final s in students) DropdownMenuItem(value: s.id, child: Text(s.alias))],
@@ -70,7 +75,7 @@ class _EvaluationPageState extends ConsumerState<EvaluationPage> {
         const Divider(),
         Text('Giudizio per disciplina', style: Theme.of(context).textTheme.titleLarge),
         DropdownButton<EvaluationPeriod>(value: period, isExpanded: true,
-          items: [for (final p in EvaluationPeriod.values) DropdownMenuItem(value: p, child: Text(periodLabel(p)))],
+          items: [for (final p in EvaluationPeriod.values) DropdownMenuItem(value: p, child: Text(label(p)))],
           onChanged: (v) => setState(() { period = v!; judgment = null; })),
         DropdownButton<SyntheticJudgment>(value: judgment, isExpanded: true, hint: const Text('Seleziona il giudizio'),
           items: [for (final j in SyntheticJudgment.values) DropdownMenuItem(value: j, child: Text(j.label))],
@@ -87,7 +92,7 @@ class _EvaluationPageState extends ConsumerState<EvaluationPage> {
         }, child: const Text('Registra giudizio')),
         const Divider(),
         Text('Riepilogo individuale', style: Theme.of(context).textTheme.titleLarge),
-        for (final item in evaluations) ListTile(title: Text(item.subject), subtitle: Text(periodLabel(item.period)), trailing: Text(item.judgment.label)),
+        for (final item in evaluations) ListTile(title: Text(item.subject), subtitle: Text(label(item.period)), trailing: Text(item.judgment.label)),
       ]),
     );
   }
