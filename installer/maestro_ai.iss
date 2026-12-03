@@ -1,6 +1,6 @@
 ; Per-user Windows x64 installer. App and runtime must be staged by CI.
 #define AppName "Maestro AI"
-#define AppVersion "0.1.0-alpha.12"
+#define AppVersion "0.1.0-rc.1"
 [Setup]
 AppId={{1A1EA84B-AB2E-48A6-898A-BD5A3931C4E8}
 AppName={#AppName}

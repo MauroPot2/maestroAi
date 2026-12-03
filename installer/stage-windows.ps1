@@ -23,6 +23,7 @@ if (!$vs) { throw 'Visual Studio C++ toolchain missing' }
 $crt = Get-ChildItem (Join-Path $vs 'VC\Redist\MSVC') -Directory | Sort-Object Name -Descending | ForEach-Object { Get-ChildItem (Join-Path $_.FullName 'x64') -Directory -Filter 'Microsoft.VC*.CRT' -ErrorAction SilentlyContinue } | Select-Object -First 1
 if (!$crt) { throw 'App-local VC runtime not found' }
 Copy-Item "$($crt.FullName)\*.dll" "$stage\app" -Force
+Copy-Item "$($crt.FullName)\*.dll" "$stage\ollama" -Force
 # Runtime smoke test: no model download or prompts in CI.
 & "$stage\ollama\ollama.exe" --version
 if ($LASTEXITCODE -ne 0) { throw 'Ollama runtime smoke test failed' }

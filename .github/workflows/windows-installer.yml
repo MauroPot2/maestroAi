@@ -1,7 +1,7 @@
 name: Windows installer
 on:
   push:
-    branches: ['feat/windows-installer']
+    branches: ['release/rc1-windows']
   workflow_dispatch:
 permissions:
   contents: read
@@ -28,12 +28,25 @@ jobs:
         run: |
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
           if (!(Test-Path $iscc)) {
-            choco install innosetup --version=6.7.4 --yes --no-progress
+            choco install innosetup --yes --no-progress
             if ($LASTEXITCODE -ne 0) { throw 'Inno Setup installation failed' }
           }
           if (!(Test-Path $iscc)) { throw 'ISCC missing' }
           & $iscc installer\maestro_ai.iss
           if ($LASTEXITCODE -ne 0) { throw 'Installer compilation failed' }
+      - name: Silent installation smoke test
+        shell: pwsh
+        run: |
+          $target = Join-Path $env:RUNNER_TEMP 'MaestroAI-Smoke'
+          $setup = Start-Process -FilePath (Resolve-Path dist\MaestroAI-Setup.exe).Path -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',('/DIR="' + $target + '"')) -PassThru -Wait
+          if ($setup.ExitCode -ne 0) { throw "Setup failed: $($setup.ExitCode)" }
+          foreach ($relative in @('maestro_ai.exe','flutter_windows.dll','data\flutter_assets','ollama\ollama.exe')) {
+            if (!(Test-Path (Join-Path $target $relative))) { throw "Installed file missing: $relative" }
+          }
+          $app = Start-Process -FilePath (Join-Path $target 'maestro_ai.exe') -PassThru
+          Start-Sleep -Seconds 8
+          if ($app.HasExited) { throw "Application exited early: $($app.ExitCode)" }
+          Stop-Process -Id $app.Id -ErrorAction SilentlyContinue
       - name: Checksum
         shell: pwsh
         run: |
