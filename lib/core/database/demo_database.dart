@@ -6,7 +6,7 @@ class DemoDatabase {
     try {
       db.execute('PRAGMA foreign_keys = ON');
       final version = db.select('PRAGMA user_version').single['user_version'] as int;
-      if (version > 5) throw StateError('Schema non supportato');
+      if (version > 6) throw StateError('Schema non supportato');
       if (version == 0) {
         db.execute('BEGIN');
         try {
@@ -104,6 +104,39 @@ class DemoDatabase {
           db.execute('PRAGMA user_version=5');
           db.execute('COMMIT');
         }catch(_){db.execute('ROLLBACK');rethrow;}
+      }
+      if(version<6){
+        // Rebuild the parent table without rewriting child foreign keys.
+        db.execute('PRAGMA foreign_keys=OFF');
+        db.execute('BEGIN IMMEDIATE');
+        try{
+          db.execute("""
+            CREATE TABLE school_classes_v6 (
+              id TEXT PRIMARY KEY, school_year TEXT NOT NULL REFERENCES school_years(label),
+              grade INTEGER NOT NULL CHECK(grade BETWEEN 1 AND 5), section TEXT NOT NULL,
+              school_id TEXT NOT NULL REFERENCES schools(id), group_id TEXT,
+              archived INTEGER NOT NULL DEFAULT 0 CHECK(archived IN (0,1)),
+              UNIQUE(school_id,school_year,grade,section)
+            );
+            INSERT INTO school_classes_v6 SELECT id,school_year,grade,section,school_id,group_id,archived FROM school_classes;
+            DROP TABLE school_classes;
+            ALTER TABLE school_classes_v6 RENAME TO school_classes;
+            CREATE TABLE extra_periods (
+              id TEXT PRIMARY KEY, school_id TEXT NOT NULL REFERENCES schools(id),
+              school_year TEXT NOT NULL REFERENCES school_years(label),
+              label TEXT NOT NULL, position INTEGER NOT NULL,
+              UNIQUE(school_id,school_year,label)
+            );
+            CREATE TABLE enrollment_transfers (
+              source_id TEXT PRIMARY KEY REFERENCES students(id),
+              target_id TEXT UNIQUE NOT NULL REFERENCES students(id), transferred_at TEXT NOT NULL
+            );
+          """);
+          if(db.select('PRAGMA foreign_key_check').isNotEmpty)throw StateError('Migrazione incoerente');
+          db.execute('PRAGMA user_version=6');
+          db.execute('COMMIT');
+        }catch(_){db.execute('ROLLBACK');rethrow;}
+        finally{db.execute('PRAGMA foreign_keys=ON');}
       }
     } catch (_) {
       db.dispose();

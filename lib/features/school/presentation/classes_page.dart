@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../assessments/presentation/evaluation_view_model.dart';
-import '../../assessments/domain/evaluation.dart';
 import '../data/sqlite_school_repository.dart';
 
 class ClassesPage extends ConsumerStatefulWidget {
@@ -49,6 +48,17 @@ class _ClassesPageState extends ConsumerState<ClassesPage>{
     ]),actions:[TextButton(onPressed:()=>Navigator.pop(context,false),child:const Text('Annulla')),FilledButton(onPressed:()=>Navigator.pop(context,true),child:const Text('Salva'))]));
     if(mounted&&ok==true)perform(()=>repo.setPeriodLabels(institution,selected,first,last));
   }
+  Future<void> transfer(SqliteSchoolRepository repo,String student,String sourceId)async{
+    final source=repo.classes().singleWhere((c)=>c.id==sourceId);
+    final targets=repo.classes().where((c)=>!c.archived&&c.id!=sourceId&&c.year==source.year).toList();
+    if(targets.isEmpty){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Nessuna altra classe attiva nello stesso anno.')));return;}
+    var selected=targets.first.id;
+    final ok=await showDialog<bool>(context:context,builder:(context)=>StatefulBuilder(builder:(context,update)=>AlertDialog(title:const Text('Trasferisci alunno'),content:Column(mainAxisSize:MainAxisSize.min,children:[
+      const Text('Lo storico resta nella classe di origine. Verrà creata una nuova iscrizione.'),
+      DropdownButton<String>(isExpanded:true,value:selected,items:[for(final c in targets)DropdownMenuItem(value:c.id,child:Text('${c.label} · ${repo.schools()[c.schoolId]}',overflow:TextOverflow.ellipsis))],onChanged:(v)=>update(()=>selected=v!)),
+    ]),actions:[TextButton(onPressed:()=>Navigator.pop(context,false),child:const Text('Annulla')),FilledButton(onPressed:()=>Navigator.pop(context,true),child:const Text('Trasferisci'))])));
+    if(mounted&&ok==true)perform(()=>repo.transferStudent(student,selected));
+  }
   @override Widget build(BuildContext context){
     final school=ref.watch(schoolRepositoryProvider);
     final repo=school is SqliteSchoolRepository?school:null;
@@ -72,6 +82,7 @@ class _ClassesPageState extends ConsumerState<ClassesPage>{
           OutlinedButton(onPressed:()async{final v=await ask('Nuovo anno scolastico','AAAA/AAAA',initial:selected??'2026/2027');if(mounted&&v!=null)perform((){repo.addYear(v.trim());year=v.trim();});},child:const Text('Aggiungi anno')),
           FilledButton(onPressed:selected==null?null:()=>newClass(repo,selected,institution),child:const Text('Nuova classe')),
           OutlinedButton(onPressed:selected==null?null:()=>periods(repo,institution,selected),child:const Text('Periodi di valutazione')),
+          OutlinedButton(onPressed:selected==null?null:()async{final v=await ask('Periodo aggiuntivo','Nome periodo');if(mounted&&v!=null)perform(()=>repo.addPeriod(institution,selected,v));},child:const Text('Aggiungi periodo')),
         ]),
       ],
       TextField(decoration:const InputDecoration(labelText:'Cerca alunno o classe',prefixIcon:Icon(Icons.search)),onChanged:(v)=>setState(()=>search=v.trim().toLowerCase())),
@@ -81,9 +92,10 @@ class _ClassesPageState extends ConsumerState<ClassesPage>{
           children:[
             if(repo!=null&&!widget.archived&&!repo.hasExited(s.id))Wrap(spacing:8,children:[
               TextButton(onPressed:()async{final v=await ask('Modifica alunno','Nome e cognome fittizi',initial:s.alias);if(mounted&&v!=null)perform(()=>repo.renameStudent(s.id,v));},child:const Text('Modifica')),
+              TextButton(onPressed:()=>transfer(repo,s.id,c.id),child:const Text('Trasferisci')),
               TextButton(onPressed:()async{final ok=await confirm('Chiudere iscrizione?','L’alunno non sarà più selezionabile per nuove valutazioni. Lo storico resta disponibile.');if(mounted&&ok)perform(()=>repo.exitStudent(s.id));},child:const Text('Chiudi iscrizione')),
             ]),
-            for(final e in evaluations.where((e)=>e.studentId==s.id))ListTile(title:Text(e.subject),subtitle:Text('${e.period==EvaluationPeriod.first?(repo?.periodLabels(c.schoolId,c.year).$1??'Primo periodo'):(repo?.periodLabels(c.schoolId,c.year).$2??'Finale')} · ${e.descriptor}'),trailing:Text(e.judgment.label)),
+            for(final e in evaluations.where((e)=>e.studentId==s.id))ListTile(title:Text(e.subject),subtitle:Text('${repo?.periods(c.schoolId,c.year)[e.periodId]??e.periodId} · ${e.descriptor}'),trailing:Text(e.judgment.label)),
             for(final e in evidence.where((e)=>e.studentId==s.id))ListTile(title:Text(e.subject),subtitle:Text(e.observation)),
             if(!evaluations.any((e)=>e.studentId==s.id)&&!evidence.any((e)=>e.studentId==s.id))const ListTile(title:Text('Nessuna valutazione registrata')),
           ],

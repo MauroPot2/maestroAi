@@ -14,12 +14,12 @@ class EvaluationViewModel extends Notifier<List<PeriodicEvaluation>> {
   List<PeriodicEvaluation> build() => ref.watch(evaluationRepositoryProvider).all();
 
   void save({required String studentId, required String subject,
-    required EvaluationPeriod period, required SyntheticJudgment judgment}) {
+    required EvaluationPeriod period, String? periodId, required SyntheticJudgment judgment}) {
     final rubric = ref.read(rubricViewModelProvider);
     final level = rubric.levels.firstWhere((item) => item.judgment == judgment);
     final repository = ref.read(evaluationRepositoryProvider);
     repository.save(PeriodicEvaluation(studentId: studentId, subject: subject,
-      period: period, judgment: judgment, rubricId: rubric.id,
+      period: period, periodId:periodId, judgment: judgment, rubricId: rubric.id,
       rubricVersion: rubric.version, descriptor: level.description));
     state = repository.all();
   }

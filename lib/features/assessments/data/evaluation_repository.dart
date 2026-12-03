@@ -17,7 +17,7 @@ class MemoryEvaluationRepository implements EvaluationRepository {
   @override
   void save(PeriodicEvaluation evaluation) {
     _items.removeWhere((item) => item.studentId == evaluation.studentId &&
-        item.subject == evaluation.subject && item.period == evaluation.period);
+        item.subject == evaluation.subject && item.periodId == evaluation.periodId);
     _items.add(evaluation);
   }
 

@@ -27,7 +27,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('nav-/assistant')));
     await tester.pumpAndSettle();
-    expect(find.text('Motore locale non collegato'), findsOneWidget);
+    expect(find.text('Motore collegato, modello mancante'), findsOneWidget);
     expect(find.text('Assistente didattico AI'), findsOneWidget);
   });
 }
