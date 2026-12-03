@@ -61,6 +61,23 @@ class _SecurityPageState extends ConsumerState<SecurityPage>{
     catch(_){if(mounted)setState(()=>message='Modifica non riuscita.');}
     finally{if(mounted)setState(()=>busy=false);}
   }
+  Future<void> recovery()async{
+    final create=ref.read(profileSessionProvider)?.createRecoveryCode;
+    if(create==null)return;
+    String pass='';
+    final yes=await showDialog<bool>(context:context,builder:(context)=>AlertDialog(title:const Text('Genera codice di emergenza'),content:Column(mainAxisSize:MainAxisSize.min,children:[
+      const Text('Il nuovo codice annulla quello precedente. Conservalo fuori dal computer in un luogo sicuro.'),
+      TextField(obscureText:true,onChanged:(v)=>pass=v,decoration:const InputDecoration(labelText:'Password attuale')),
+    ]),actions:[TextButton(onPressed:()=>Navigator.pop(context,false),child:const Text('Annulla')),FilledButton(onPressed:()=>Navigator.pop(context,true),child:const Text('Genera'))]));
+    if(!mounted||yes!=true)return;
+    setState(()=>busy=true);
+    try{
+      final code=await create(pass);
+      if(!mounted)return;
+      await showDialog<void>(context:context,builder:(context)=>AlertDialog(title:const Text('Conserva questo codice'),content:Column(mainAxisSize:MainAxisSize.min,children:[const Text('Mostrato solo ora. Copialo e custodiscilo separatamente.'),SelectableText(code)]),actions:[TextButton(onPressed:()=>Navigator.pop(context),child:const Text('Chiudi'))]));
+    }catch(_){if(mounted)setState(()=>message='Generazione non riuscita.');}
+    finally{if(mounted)setState(()=>busy=false);}
+  }
   @override
   Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('Sicurezza e backup'),automaticallyImplyLeading:false),
     body:ListView(padding:const EdgeInsets.all(24),children:[
@@ -71,6 +88,7 @@ class _SecurityPageState extends ConsumerState<SecurityPage>{
       FilledButton(onPressed:busy?null:()=>run(false),child:const Text('Crea o sostituisci backup demo')),
       OutlinedButton(onPressed:busy?null:()=>run(true),child:const Text('Ripristina backup demo')),
       OutlinedButton(onPressed:busy?null:changePassword,child:const Text('Modifica password profilo')),
+      OutlinedButton(onPressed:busy?null:recovery,child:const Text('Genera codice di recupero')),
       if(busy)const LinearProgressIndicator(),
       Text(message),
     ]));
