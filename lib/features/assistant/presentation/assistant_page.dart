@@ -96,7 +96,7 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
       WorkspaceSection(title:'Modello locale',icon:Icons.memory,children:[
       Card(child: ListTile(
         leading: Icon(ai.error!=null?Icons.error_outline:ai.models.isNotEmpty?Icons.check_circle_outline:Icons.info_outline,color:ai.error!=null?Theme.of(context).colorScheme.error:Theme.of(context).colorScheme.primary),
-        title: Text(ai.busy?'Avvio assistente locale…':ai.error!=null?'Assistente non disponibile':ai.models.isNotEmpty?'Assistente pronto':ai.checked?'Modello da scaricare':'Motore locale non collegato'),
+        title: Text(ai.busy?'Avvio assistente locale…':ai.error!=null?'Assistente non disponibile':ai.models.isNotEmpty?'Assistente pronto':ai.checked?'Modello da scaricare':'Assistente non disponibile'),
         subtitle: const Text('L’assistente elabora i contenuti sul computer. Non inserire dati personali.'),
       )),
       OutlinedButton(onPressed:(ai.busy||documentBusy||downloading)?null:vm.refresh,child:const Text('Rileva modelli locali')),
