@@ -17,7 +17,7 @@ class SqliteEvaluationRepository implements EvaluationRepository {
   )).toList(growable: false);
 
   void _assertActive(String id) {
-    if(database.db.select('SELECT s.id FROM students s JOIN school_classes c ON c.id=s.class_id WHERE s.id=? AND c.archived=0',[id]).isEmpty) throw StateError('Iscrizione non attiva');
+    if(database.db.select('SELECT s.id FROM students s JOIN school_classes c ON c.id=s.class_id WHERE s.id=? AND c.archived=0 AND s.id NOT IN (SELECT student_id FROM enrollment_exits)',[id]).isEmpty) throw StateError('Iscrizione non attiva');
   }
 
   @override

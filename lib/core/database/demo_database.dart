@@ -6,7 +6,7 @@ class DemoDatabase {
     try {
       db.execute('PRAGMA foreign_keys = ON');
       final version = db.select('PRAGMA user_version').single['user_version'] as int;
-      if (version > 4) throw StateError('Schema non supportato');
+      if (version > 5) throw StateError('Schema non supportato');
       if (version == 0) {
         db.execute('BEGIN');
         try {
@@ -95,6 +95,15 @@ class DemoDatabase {
         db.execute('BEGIN');
         try{db.execute('CREATE TABLE didactic_documents (id TEXT PRIMARY KEY, payload TEXT NOT NULL, updated_at TEXT NOT NULL)');db.execute('PRAGMA user_version=4');db.execute('COMMIT');}
         catch(_){db.execute('ROLLBACK');rethrow;}
+      }
+      if(version<5){
+        db.execute('BEGIN');
+        try{
+          db.execute('CREATE TABLE school_period_labels (school_id TEXT NOT NULL REFERENCES schools(id), school_year TEXT NOT NULL REFERENCES school_years(label), first_label TEXT NOT NULL, final_label TEXT NOT NULL, PRIMARY KEY(school_id,school_year))');
+          db.execute('CREATE TABLE enrollment_exits (student_id TEXT PRIMARY KEY REFERENCES students(id), exited_at TEXT NOT NULL)');
+          db.execute('PRAGMA user_version=5');
+          db.execute('COMMIT');
+        }catch(_){db.execute('ROLLBACK');rethrow;}
       }
     } catch (_) {
       db.dispose();
