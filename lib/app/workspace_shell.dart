@@ -20,6 +20,18 @@ class WorkspaceShell extends ConsumerWidget {
     ('/settings', 'Impostazioni', Icons.settings_outlined),
   ];
 
+  Future<void> _confirmSignOut(BuildContext context,ProfileSession session)async{
+    final yes=await showDialog<bool>(context:context,builder:(context)=>AlertDialog(
+      title:const Text('Cambiare profilo?'),
+      content:const Text('Salva le modifiche prima di uscire. La sessione corrente verrà chiusa.'),
+      actions:[
+        TextButton(onPressed:()=>Navigator.pop(context,false),child:const Text('Annulla')),
+        FilledButton(onPressed:()=>Navigator.pop(context,true),child:const Text('Esci')),
+      ],
+    ));
+    if(context.mounted&&yes==true)session.signOut();
+  }
+
   @override
   Widget build(BuildContext context,WidgetRef ref) {
     final session=ref.watch(profileSessionProvider);
@@ -63,13 +75,22 @@ class WorkspaceShell extends ConsumerWidget {
                     );
                   },
                 )),
-                if(session!=null)Padding(padding:const EdgeInsets.all(8),child:Tooltip(message:'Cambia profilo',child:ListTile(
-                  leading:const Icon(Icons.logout),title:extended?Text(session.name,maxLines:1,overflow:TextOverflow.ellipsis):null,
-                  onTap:()async{
-                    final yes=await showDialog<bool>(context:context,builder:(context)=>AlertDialog(title:const Text('Cambiare profilo?'),content:const Text('Salva le modifiche prima di uscire. La sessione corrente verrà chiusa.'),actions:[TextButton(onPressed:()=>Navigator.pop(context,false),child:const Text('Annulla')),FilledButton(onPressed:()=>Navigator.pop(context,true),child:const Text('Esci'))]));
-                    if(context.mounted&&yes==true)session.signOut();
-                  },
-                )))else const Padding(padding:EdgeInsets.all(12),child:Icon(Icons.lock_outline)),
+                if(session!=null)Padding(
+                  padding:const EdgeInsets.all(8),
+                  child:extended?ListTile(
+                    key:const ValueKey('profile-switch-expanded'),
+                    contentPadding:const EdgeInsets.symmetric(horizontal:8),
+                    leading:const Icon(Icons.logout),
+                    title:Text(session.name,maxLines:1,overflow:TextOverflow.ellipsis),
+                    subtitle:const Text('Cambia profilo'),
+                    onTap:()=>_confirmSignOut(context,session),
+                  ):IconButton(
+                    key:const ValueKey('profile-switch-compact'),
+                    tooltip:'Cambia profilo',
+                    icon:const Icon(Icons.logout),
+                    onPressed:()=>_confirmSignOut(context,session),
+                  ),
+                )else const Padding(padding:EdgeInsets.all(12),child:Icon(Icons.lock_outline)),
               ]),
             ),
           ),
