@@ -1,15 +1,13 @@
 # Roadmap
 
-- Alpha 4: shell desktop, dashboard, anteprima assistente locale.
-- Alpha 5: anni, istituti, classi, alunni, iscrizioni e migrazioni.
-- Alpha 6: passaggio anno e archiviazione.
-- Alpha 7: rubriche versionate, periodi e valutazioni.
-- Alpha 8: cifratura, gestione chiavi, backup e ripristino.
-- Alpha 9: Ollama locale e benchmark.
-- Alpha 10: generatori didattici e validazione.
-- Beta 1: editor, PDF e stampa.
-- Beta 2: archivio e programmazione.
-- RC1: collaudo con docente, dati fittizi.
-- 1.0: release dopo verifica normativa, sicurezza e test.
+- Alpha 13: local profiles, password authentication, isolated demo databases and backups, session switching.
+- Alpha 14: encrypted active database, key management, lock, password change and recovery.
+- Alpha 15: school administration, real CRUD only after security approval, configurable periods and historical assessments.
+- Alpha 16: lesson planning, calendar and activity log.
+- Alpha 17: document engine, images, tables, templates and advanced layout.
+- Beta 1: complete UX/UI redesign and accessibility.
+- Beta 2: security, performance, isolation and offline QA.
+- RC1: signed Windows installer and clean-PC teacher testing with fictional data.
+- 1.0: release after security, institutional authorization and licensing checks.
 
-Mai effettuare merge su main senza autorizzazione.
+No merge to main without explicit authorization.
