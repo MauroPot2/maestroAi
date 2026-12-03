@@ -1,7 +1,7 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:path_provider/path_provider.dart';
+import '../../profiles/presentation/profile_session.dart';
 import '../../../core/security/encrypted_backup.dart';
 import '../../school/data/sqlite_school_repository.dart';
 import '../../assessments/presentation/evaluation_view_model.dart';
@@ -20,7 +20,8 @@ class _SecurityPageState extends ConsumerState<SecurityPage>{
   void dispose(){password.dispose();super.dispose();}
   Future<void> run(bool restore) async {
     final repo=ref.read(schoolRepositoryProvider);
-    if(repo is! SqliteSchoolRepository)return;
+    final session=ref.read(profileSessionProvider);
+    if(repo is! SqliteSchoolRepository||session==null)return;
     if(password.text.length<12){setState(()=>message='Usa almeno 12 caratteri.');return;}
     if(restore){
       final confirm=await showDialog<bool>(context:context,builder:(context)=>AlertDialog(
@@ -31,8 +32,7 @@ class _SecurityPageState extends ConsumerState<SecurityPage>{
     setState(()=>busy=true);
     final pass=password.text;password.clear();
     try{
-      final folder=await getApplicationSupportDirectory();
-      final file=File('${folder.path}${Platform.pathSeparator}maestro_demo_backup.enc');
+      final file=File('${session.directory}${Platform.pathSeparator}maestro_demo_backup.enc');
       if(restore){
         await EncryptedBackup.restore(repo.database,await file.readAsString(),pass);
         if(mounted){ref.invalidate(evaluationViewModelProvider);ref.invalidate(evidenceViewModelProvider);ref.invalidate(rubricViewModelProvider);}

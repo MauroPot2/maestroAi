@@ -1,7 +1,7 @@
 name: Flutter CI
 on:
   push:
-    branches: ['feat/project-foundation', 'feat/assessment-workspace', 'feat/local-persistence', 'feat/desktop-workspace', 'feat/school-lifecycle', 'feat/rubric-security', 'feat/local-ollama', 'feat/didactic-documents', 'feat/math-document-quality', 'feat/managed-local-engine']
+    branches: ['feat/project-foundation', 'feat/assessment-workspace', 'feat/local-persistence', 'feat/desktop-workspace', 'feat/school-lifecycle', 'feat/rubric-security', 'feat/local-ollama', 'feat/didactic-documents', 'feat/math-document-quality', 'feat/managed-local-engine', 'feat/local-multi-user']
   pull_request:
 permissions:
   contents: read
@@ -26,6 +26,8 @@ jobs:
               /usr/libexec/PlistBuddy -c "Set :$key true" "$f" || /usr/libexec/PlistBuddy -c "Add :$key bool true" "$f"
             done
           done
+      - if: runner.os == 'macOS'
+        run: /usr/libexec/PlistBuddy -c 'Set :com.apple.security.app-sandbox false' macos/Runner/DebugProfile.entitlements
       # Material import migration tracked separately; errors and warnings still fail.
       - run: flutter analyze --no-fatal-infos
       - run: flutter test
