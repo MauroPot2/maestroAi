@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../app/workspace_components.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../assessments/presentation/evaluation_view_model.dart';
 import '../data/sqlite_school_repository.dart';
@@ -25,7 +26,7 @@ class _ClassesPageState extends ConsumerState<ClassesPage>{
   Future<bool> confirm(String title,String body)async=>(await showDialog<bool>(context:context,builder:(context)=>AlertDialog(title:Text(title),content:Text(body),actions:[TextButton(onPressed:()=>Navigator.pop(context,false),child:const Text('Annulla')),FilledButton(onPressed:()=>Navigator.pop(context,true),child:const Text('Conferma'))])))==true;
   Future<void> newClass(SqliteSchoolRepository repo,String selected,String institution)async{
     var grade=1;var section='A';
-    final ok=await showDialog<bool>(context:context,builder:(context)=>StatefulBuilder(builder:(context,update)=>AlertDialog(title:const Text('Nuova classe'),content:Column(mainAxisSize:MainAxisSize.min,children:[
+    final ok=await showDialog<bool>(context:context,builder:(context)=>StatefulBuilder(builder:(context,update)=>AlertDialog(title:const Text('Nuova classe'),scrollable:true,content:Column(mainAxisSize:MainAxisSize.min,children:[
       DropdownButton<int>(value:grade,items:[for(var i=1;i<=5;i++)DropdownMenuItem(value:i,child:Text('Classe $i'))],onChanged:(v)=>update(()=>grade=v!)),
       TextFormField(initialValue:section,maxLength:12,decoration:const InputDecoration(labelText:'Sezione'),onChanged:(v)=>section=v),
     ]),actions:[TextButton(onPressed:()=>Navigator.pop(context,false),child:const Text('Annulla')),FilledButton(onPressed:()=>Navigator.pop(context,true),child:const Text('Crea'))])));
@@ -42,8 +43,9 @@ class _ClassesPageState extends ConsumerState<ClassesPage>{
   }
   Future<void> periods(SqliteSchoolRepository repo,String institution,String selected)async{
     var (first,last)=repo.periodLabels(institution,selected);
-    final ok=await showDialog<bool>(context:context,builder:(context)=>AlertDialog(title:const Text('Etichette dei due periodi'),content:Column(mainAxisSize:MainAxisSize.min,children:[
+    final ok=await showDialog<bool>(context:context,builder:(context)=>AlertDialog(title:const Text('Etichette dei due periodi'),scrollable:true,content:Column(mainAxisSize:MainAxisSize.min,children:[
       TextFormField(initialValue:first,maxLength:60,decoration:const InputDecoration(labelText:'Primo periodo'),onChanged:(v)=>first=v),
+      const SizedBox(height:16),
       TextFormField(initialValue:last,maxLength:60,decoration:const InputDecoration(labelText:'Periodo finale'),onChanged:(v)=>last=v),
     ]),actions:[TextButton(onPressed:()=>Navigator.pop(context,false),child:const Text('Annulla')),FilledButton(onPressed:()=>Navigator.pop(context,true),child:const Text('Salva'))]));
     if(mounted&&ok==true)perform(()=>repo.setPeriodLabels(institution,selected,first,last));
@@ -53,7 +55,7 @@ class _ClassesPageState extends ConsumerState<ClassesPage>{
     final targets=repo.classes().where((c)=>!c.archived&&c.id!=sourceId&&c.year==source.year).toList();
     if(targets.isEmpty){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Nessuna altra classe attiva nello stesso anno.')));return;}
     var selected=targets.first.id;
-    final ok=await showDialog<bool>(context:context,builder:(context)=>StatefulBuilder(builder:(context,update)=>AlertDialog(title:const Text('Trasferisci alunno'),content:Column(mainAxisSize:MainAxisSize.min,children:[
+    final ok=await showDialog<bool>(context:context,builder:(context)=>StatefulBuilder(builder:(context,update)=>AlertDialog(title:const Text('Trasferisci alunno'),scrollable:true,content:Column(mainAxisSize:MainAxisSize.min,children:[
       const Text('Lo storico resta nella classe di origine. Verrà creata una nuova iscrizione.'),
       DropdownButton<String>(isExpanded:true,value:selected,items:[for(final c in targets)DropdownMenuItem(value:c.id,child:Text('${c.label} · ${repo.schools()[c.schoolId]}',overflow:TextOverflow.ellipsis))],onChanged:(v)=>update(()=>selected=v!)),
     ]),actions:[TextButton(onPressed:()=>Navigator.pop(context,false),child:const Text('Annulla')),FilledButton(onPressed:()=>Navigator.pop(context,true),child:const Text('Trasferisci'))])));
@@ -69,28 +71,33 @@ class _ClassesPageState extends ConsumerState<ClassesPage>{
     final classes=school.classes().where((c)=>c.archived==widget.archived&&c.schoolId==institution&&(widget.archived||c.year==selected)).toList();
     final evaluations=ref.watch(evaluationViewModelProvider);
     final evidence=ref.watch(evidenceViewModelProvider);
-    return Scaffold(appBar:AppBar(title:Text(widget.archived?'Archivio storico':'Le mie classi'),automaticallyImplyLeading:false),body:ListView(padding:const EdgeInsets.all(24),children:[
-      const Text('Versione di collaudo: utilizzare solo nominativi fittizi.'),
-      DropdownButton<String>(isExpanded:true,value:institution,items:[for(final e in institutions.entries)DropdownMenuItem(value:e.key,child:Text(e.value,overflow:TextOverflow.ellipsis))],onChanged:(v)=>setState(()=>schoolId=v)),
+    final filtered=classes.where((c)=>search.isEmpty||c.label.toLowerCase().contains(search)||school.students(c.id).any((s)=>s.alias.toLowerCase().contains(search))).toList();
+    return Scaffold(appBar:AppBar(title:Text(widget.archived?'Archivio storico':'Le mie classi'),automaticallyImplyLeading:false),body:WorkspaceContent(children:[
+      WorkspaceSection(title:widget.archived?'Consulta lo storico':'Organizza le tue classi',icon:Icons.school_outlined,subtitle:'Seleziona istituto e anno scolastico. Usa solo dati fittizi durante il collaudo.',children:[
+      DropdownButtonFormField<String>(key:ValueKey(institution),isExpanded:true,initialValue:institution,decoration:const InputDecoration(labelText:'Istituto'),items:[for(final e in institutions.entries)DropdownMenuItem(value:e.key,child:Text(e.value,overflow:TextOverflow.ellipsis))],onChanged:(v)=>setState(()=>schoolId=v)),
       if(!widget.archived)...[
-        if(repo!=null)Wrap(spacing:8,children:[
+        if(repo!=null)Wrap(spacing:8,runSpacing:8,children:[
           OutlinedButton(onPressed:()async{final v=await ask('Nuovo istituto','Nome istituto');if(mounted&&v!=null)perform(()=>schoolId=repo.addSchool(v));},child:const Text('Nuovo istituto')),
           TextButton(onPressed:()async{final v=await ask('Modifica istituto','Nome istituto',initial:institutions[institution]!);if(mounted&&v!=null)perform(()=>repo.renameSchool(institution,v));},child:const Text('Rinomina istituto')),
         ]),
-        DropdownButton<String>(value:selected,items:[for(final y in years)DropdownMenuItem(value:y,child:Text(y))],onChanged:(v)=>setState(()=>year=v)),
-        if(repo!=null)Wrap(spacing:8,children:[
+        DropdownButtonFormField<String>(key:ValueKey(selected),isExpanded:true,initialValue:selected,decoration:const InputDecoration(labelText:'Anno scolastico'),items:[for(final y in years)DropdownMenuItem(value:y,child:Text(y))],onChanged:(v)=>setState(()=>year=v)),
+        if(repo!=null)Wrap(spacing:8,runSpacing:8,children:[
           OutlinedButton(onPressed:()async{final v=await ask('Nuovo anno scolastico','AAAA/AAAA',initial:selected??'2026/2027');if(mounted&&v!=null)perform((){repo.addYear(v.trim());year=v.trim();});},child:const Text('Aggiungi anno')),
           FilledButton(onPressed:selected==null?null:()=>newClass(repo,selected,institution),child:const Text('Nuova classe')),
           OutlinedButton(onPressed:selected==null?null:()=>periods(repo,institution,selected),child:const Text('Periodi di valutazione')),
           OutlinedButton(onPressed:selected==null?null:()async{final v=await ask('Periodo aggiuntivo','Nome periodo');if(mounted&&v!=null)perform(()=>repo.addPeriod(institution,selected,v));},child:const Text('Aggiungi periodo')),
         ]),
       ],
+      ]),
+      const SizedBox(height:16),
       TextField(decoration:const InputDecoration(labelText:'Cerca alunno o classe',prefixIcon:Icon(Icons.search)),onChanged:(v)=>setState(()=>search=v.trim().toLowerCase())),
-      for(final c in classes.where((c)=>search.isEmpty||c.label.toLowerCase().contains(search)||school.students(c.id).any((s)=>s.alias.toLowerCase().contains(search))))Card(child:ExpansionTile(title:Text(c.label),subtitle:Text('${c.year} · ${school.students(c.id).length} iscrizioni'),children:[
+      const SizedBox(height:12),
+      Text('${filtered.length} classi · ${filtered.fold<int>(0,(n,c)=>n+(repo?.activeStudents(c.id)??school.students(c.id)).length)} alunni attivi',style:Theme.of(context).textTheme.titleMedium),
+      for(final c in filtered)Card(child:ExpansionTile(key:ValueKey(c.id),leading:const Icon(Icons.groups_outlined),title:Text(c.label,style:const TextStyle(fontWeight:FontWeight.w700)),subtitle:Text('${c.year} · ${school.students(c.id).length} iscrizioni'),children:[
         for(final s in school.students(c.id).where((s)=>search.isEmpty||c.label.toLowerCase().contains(search)||s.alias.toLowerCase().contains(search)))ExpansionTile(
           title:Text(s.alias),subtitle:repo?.hasExited(s.id)==true?const Text('Iscrizione chiusa'):null,
           children:[
-            if(repo!=null&&!widget.archived&&!repo.hasExited(s.id))Wrap(spacing:8,children:[
+            if(repo!=null&&!widget.archived&&!repo.hasExited(s.id))Wrap(spacing:8,runSpacing:8,children:[
               TextButton(onPressed:()async{final v=await ask('Modifica alunno','Nome e cognome fittizi',initial:s.alias);if(mounted&&v!=null)perform(()=>repo.renameStudent(s.id,v));},child:const Text('Modifica')),
               TextButton(onPressed:()=>transfer(repo,s.id,c.id),child:const Text('Trasferisci')),
               TextButton(onPressed:()async{final ok=await confirm('Chiudere iscrizione?','L’alunno non sarà più selezionabile per nuove valutazioni. Lo storico resta disponibile.');if(mounted&&ok)perform(()=>repo.exitStudent(s.id));},child:const Text('Chiudi iscrizione')),
@@ -100,12 +107,12 @@ class _ClassesPageState extends ConsumerState<ClassesPage>{
             if(!evaluations.any((e)=>e.studentId==s.id)&&!evidence.any((e)=>e.studentId==s.id))const ListTile(title:Text('Nessuna valutazione registrata')),
           ],
         ),
-        if(repo!=null&&!widget.archived)Wrap(spacing:8,children:[
+        if(repo!=null&&!widget.archived)Wrap(spacing:8,runSpacing:8,children:[
           OutlinedButton(onPressed:()async{final v=await ask('Nuovo alunno','Nome e cognome fittizi');if(mounted&&v!=null)perform(()=>repo.addStudent(c.id,v));},child:const Text('Aggiungi alunno')),
           TextButton(onPressed:()=>closeClass(repo,c.id,c.grade),child:const Text('Chiudi anno per questa classe')),
         ]),
       ])),
-      if(classes.isEmpty)const Text('Nessuna classe disponibile.'),
+      if(filtered.isEmpty)WorkspaceEmpty(title:classes.isEmpty?'Nessuna classe disponibile':'Nessun risultato',description:classes.isEmpty?'Seleziona un altro anno o crea una classe.':'Prova un nome o una sezione diversa.',icon:Icons.groups_outlined),
     ]));
   }
 }

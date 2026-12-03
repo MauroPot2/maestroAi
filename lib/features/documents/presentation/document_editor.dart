@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:convert';
 import 'package:image/image.dart' as img;
 import 'package:flutter/material.dart';
+import '../../../app/workspace_components.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:printing/printing.dart';
@@ -54,10 +55,13 @@ class _DocumentEditorState extends ConsumerState<DocumentEditor>{
     final result=await showDialog<DidacticBlock>(context:context,builder:(context)=>StatefulBuilder(builder:(context,update)=>AlertDialog(title:const Text('Modifica blocco'),
       content:SizedBox(width:560,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
         DropdownButton<BlockKind>(value:kind,items:[for(final k in BlockKind.values.where((k)=>k!=BlockKind.image||original.kind==BlockKind.image))DropdownMenuItem(value:k,child:Text(k.label))],onChanged:(v)=>update(()=>kind=v!)),
+        const SizedBox(height:16),
         TextFormField(initialValue:text,maxLines:4,decoration:const InputDecoration(labelText:'Contenuto'),onChanged:(v)=>text=v),
+        if(kind==BlockKind.table)const SizedBox(height:16),
         if(kind==BlockKind.table)TextFormField(initialValue:tableText,maxLines:6,decoration:const InputDecoration(labelText:'Tabella: una riga per linea, celle separate da |'),onChanged:(v)=>tableText=v),
         if(kind!=BlockKind.paragraph&&kind!=BlockKind.table&&kind!=BlockKind.heading&&kind!=BlockKind.image)TextFormField(initialValue:answer,decoration:const InputDecoration(labelText:'Soluzione (Vero/Falso per le affermazioni)'),onChanged:(v)=>answer=v),
         if(kind==BlockKind.multipleChoice)TextFormField(initialValue:options,maxLines:4,decoration:const InputDecoration(labelText:'Opzioni, una per riga'),onChanged:(v)=>options=v),
+        const SizedBox(height:16),
         TextFormField(initialValue:points,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Punti'),onChanged:(v)=>points=v),
       ]))),actions:[TextButton(onPressed:()=>Navigator.pop(context),child:const Text('Annulla')),FilledButton(onPressed:(){
         try{
@@ -107,22 +111,30 @@ class _DocumentEditorState extends ConsumerState<DocumentEditor>{
     if(didPop||busy||!dirty)return;
     final discard=await showDialog<bool>(context:context,builder:(context)=>AlertDialog(title:const Text('Uscire senza salvare?'),actions:[TextButton(onPressed:()=>Navigator.pop(context,false),child:const Text('Resta')),TextButton(onPressed:()=>Navigator.pop(context,true),child:const Text('Esci'))]));
     if(mounted&&discard==true){setState(()=>dirty=false);WidgetsBinding.instance.addPostFrameCallback((_){if(mounted)Navigator.pop(context);});}
-  },child:Scaffold(appBar:AppBar(title:const Text('Editor didattico')),body:ListView(padding:const EdgeInsets.all(24),children:[
+  },child:Scaffold(appBar:AppBar(title:const Text('Editor didattico')),body:WorkspaceContent(children:[
     const Text('Bozza didattica: verificare contenuti e soluzioni. Non inserire dati personali.'),
+    const SizedBox(height:12),
+    WorkspaceSection(title:'Informazioni della scheda',icon:Icons.description_outlined,children:[
     TextField(controller:title,enabled:!busy,decoration:const InputDecoration(labelText:'Titolo'),onChanged:(_)=>changed()),
     TextField(controller:instructions,enabled:!busy,maxLines:2,decoration:const InputDecoration(labelText:'Consegna generale'),onChanged:(_)=>changed()),
     TextFormField(initialValue:subject,enabled:!busy,maxLength:100,decoration:const InputDecoration(labelText:'Disciplina'),onChanged:(v){subject=v;changed();}),
     DropdownButton<int>(value:grade,items:[for(var g=1;g<=5;g++)DropdownMenuItem(value:g,child:Text('Classe $g'))],onChanged:busy?null:(v){grade=v!;changed();}),
+    ]),
+    ExpansionTile(title:const Text('Impostazioni di stampa'),leading:const Icon(Icons.tune),children:[
     SwitchListTile(value:showName,onChanged:busy?null:(v){showName=v;changed();},title:const Text('Nome e data in intestazione')),
     SwitchListTile(value:showPoints,onChanged:busy?null:(v){showPoints=v;changed();},title:const Text('Mostra punteggi')),
     SwitchListTile(value:largePrint,onChanged:busy?null:(v){largePrint=v;changed();},title:const Text('Caratteri grandi')),
+    ]),
     SwitchListTile(value:teacher,onChanged:busy?null:(v)=>setState(()=>teacher=v),title:const Text('Visualizza soluzioni docente')),
+    const SizedBox(height:12),
+    Text('Contenuti · ${blocks.length} blocchi',style:Theme.of(context).textTheme.titleLarge),
     for(var i=0;i<blocks.length;i++)Card(child:ListTile(
       title:Text('${i+1}. ${blocks[i].text}'),
       subtitle:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text([blocks[i].kind.label,if(teacher&&MathCheck.correct(blocks[i])==false)'Soluzione errata: risultato atteso ${MathCheck.expected(blocks[i].text)}',if(teacher&&blocks[i].kind==BlockKind.calculation&&MathCheck.correct(blocks[i])==null)'Calcolo da verificare manualmente',...blocks[i].options,if(teacher&&blocks[i].answer.isNotEmpty)'Soluzione: ${blocks[i].answer}'].join('\n')),
       if(blocks[i].cells.isNotEmpty)Table(border:TableBorder.all(color:Colors.grey),children:[for(final row in blocks[i].cells)TableRow(children:[for(final cell in row)Padding(padding:const EdgeInsets.all(4),child:Text(cell))])]),
       if(blocks[i].imageData.isNotEmpty)Image.memory(base64Decode(blocks[i].imageData),height:120,errorBuilder:(_,_,_)=>const Text('Immagine non leggibile')),
       ]),
+      onTap:busy?null:()=>edit(i),
       trailing:PopupMenuButton<String>(enabled:!busy,onSelected:(v){
         if(v=='edit'){edit(i);}else if(v=='regen'){regenerate(i);}else if(v=='delete'){blocks.removeAt(i);changed();}else if(v=='up'&&i>0){final b=blocks.removeAt(i);blocks.insert(i-1,b);changed();}else if(v=='down'&&i<blocks.length-1){final b=blocks.removeAt(i);blocks.insert(i+1,b);changed();}
       },itemBuilder:(_)=>[
@@ -135,6 +147,7 @@ class _DocumentEditorState extends ConsumerState<DocumentEditor>{
     OutlinedButton(onPressed:busy?null:()=>edit(null),child:const Text('Aggiungi blocco')),
     OutlinedButton.icon(onPressed:busy?null:importImage,icon:const Icon(Icons.image_outlined),label:const Text('Importa immagine locale')),
     if(mathErrors)const Text('Correggi le soluzioni matematiche errate prima di esportare.'),
+    WorkspaceSection(title:'Salva ed esporta',icon:Icons.save_outlined,children:[
     CheckboxListTile(value:reviewed,onChanged:busy?null:(v)=>setState(()=>reviewed=v??false),title:const Text('Ho verificato contenuti e soluzioni')),
     Wrap(spacing:8,runSpacing:8,children:[
       for(final entry in {'save':'Salva bozza','duplicate':'Duplica','template':'Salva come modello','preview':'Anteprima A4','pdf':'Esporta PDF','docx':'Esporta Word','print':'Stampa'}.entries)
@@ -142,5 +155,6 @@ class _DocumentEditorState extends ConsumerState<DocumentEditor>{
     ]),
     if(busy)const LinearProgressIndicator(),
     if(message!=null)Text(message!),
+    ]),
   ])));
 }

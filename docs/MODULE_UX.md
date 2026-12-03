@@ -1,0 +1,1 @@
+Module UX pass: bounded content width, responsive fields, class search empty states, evaluation chips and assigned subjects, rubric cards, AI configuration grouping, document search and templates, editor sections and security status. Recovery accepts grouped legacy code. Automatic backup and recovery redesign remain separate. Verify all dialogs and pages at narrow and wide sizes.
