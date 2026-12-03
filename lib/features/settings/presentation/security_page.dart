@@ -46,15 +46,31 @@ class _SecurityPageState extends ConsumerState<SecurityPage>{
     }catch(_){if(mounted)setState(()=>message='Operazione non riuscita. Verifica password e archivio.');}
     finally{if(mounted)setState(()=>busy=false);}
   }
+  Future<void> changePassword()async{
+    final session=ref.read(profileSessionProvider);if(session==null)return;
+    String old='',next='',confirm='';
+    final ok=await showDialog<bool>(context:context,builder:(context)=>AlertDialog(title:const Text('Modifica password'),content:Column(mainAxisSize:MainAxisSize.min,children:[
+      TextField(obscureText:true,onChanged:(v)=>old=v,decoration:const InputDecoration(labelText:'Password attuale')),
+      TextField(obscureText:true,onChanged:(v)=>next=v,decoration:const InputDecoration(labelText:'Nuova password (minimo 12 caratteri)')),
+      TextField(obscureText:true,onChanged:(v)=>confirm=v,decoration:const InputDecoration(labelText:'Conferma password')),
+    ]),actions:[TextButton(onPressed:()=>Navigator.pop(context,false),child:const Text('Annulla')),FilledButton(onPressed:()=>Navigator.pop(context,true),child:const Text('Conferma'))]));
+    if(!mounted||ok!=true)return;
+    if(next!=confirm||next.length<12){setState(()=>message='Controlla la nuova password.');return;}
+    setState(()=>busy=true);
+    try{await session.changePassword(old,next);if(mounted)setState(()=>message='Password aggiornata.');}
+    catch(_){if(mounted)setState(()=>message='Modifica non riuscita.');}
+    finally{if(mounted)setState(()=>busy=false);}
+  }
   @override
   Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('Sicurezza e backup'),automaticallyImplyLeading:false),
     body:ListView(padding:const EdgeInsets.all(24),children:[
-      const Card(child:ListTile(title:Text('Modalità dimostrativa obbligatoria'),subtitle:Text('Database attivo NON cifrato. Vietato inserire dati reali. SQLCipher e gestione chiavi non ancora verificati.'))),
+      const Card(child:ListTile(title:Text('Modalità dimostrativa obbligatoria'),subtitle:Text('Archivi nuovi SQLCipher; migrazioni conservano il file demo precedente. Vietato inserire dati reali prima del collaudo.'))),
       const Text('Backup locale cifrato AES-256-GCM. La password non viene conservata. Una password persa non è recuperabile.'),
       TextField(controller:password,obscureText:true,enabled:!busy,decoration:const InputDecoration(labelText:'Password backup (minimo 12 caratteri)')),
       const SizedBox(height:12),
       FilledButton(onPressed:busy?null:()=>run(false),child:const Text('Crea o sostituisci backup demo')),
       OutlinedButton(onPressed:busy?null:()=>run(true),child:const Text('Ripristina backup demo')),
+      OutlinedButton(onPressed:busy?null:changePassword,child:const Text('Modifica password profilo')),
       if(busy)const LinearProgressIndicator(),
       Text(message),
     ]));
