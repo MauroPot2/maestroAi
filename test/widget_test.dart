@@ -24,12 +24,12 @@ void main() {
     expect(find.text('Ottimo'), findsOneWidget);
     expect(find.byType(BackButton), findsOneWidget);
   });
-  testWidgets('assistant works without a class and discloses no engine', (tester) async {
+  testWidgets('assistant works without a class and reports missing model', (tester) async {
     await tester.pumpWidget(ProviderScope(overrides:[localAssistantClientProvider.overrideWithValue(EmptyClient())],child:const MaestroApp()));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('nav-/assistant')));
     await tester.pumpAndSettle();
-    expect(find.text('Motore collegato, modello mancante'), findsOneWidget);
+    expect(find.text('Modello da scaricare'), findsOneWidget);
     expect(find.text('Assistente didattico AI'), findsOneWidget);
   });
 }
