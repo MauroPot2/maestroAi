@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/maestro_app.dart';
+import '../../../app/maestro_theme.dart';
 import '../../../core/database/demo_database.dart';
 import '../../documents/data/document_repository.dart';
 import '../../documents/presentation/document_providers.dart';
@@ -111,10 +112,10 @@ class _ProfileGateState extends State<ProfileGate>{
     if(active!=null)return Listener(onPointerDown:(_)=>activity(),onPointerMove:(_)=>activity(),onPointerSignal:(_)=>activity(),child:UncontrolledProviderScope(key:ValueKey(active!.id),container:container!,child:const MaestroApp()));
     final profiles=widget.store.all();
     final create=creating||profiles.isEmpty;
-    return MaterialApp(debugShowCheckedModeBanner:false,title:'Maestro AI',theme:ThemeData(colorScheme:ColorScheme.fromSeed(seedColor:const Color(0xFF2856A5)),useMaterial3:true),home:Scaffold(
-      body:Center(child:SingleChildScrollView(padding:const EdgeInsets.all(32),child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:480),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-        const Icon(Icons.school_outlined,size:56),
-        const SizedBox(height:12),Text('Maestro AI',textAlign:TextAlign.center,style:Theme.of(context).textTheme.headlineMedium),
+    return MaterialApp(debugShowCheckedModeBanner:false,title:'Maestro AI',theme:MaestroTheme.light(),home:Scaffold(
+      body:Center(child:SingleChildScrollView(padding:const EdgeInsets.all(32),child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:460),child:Card(child:Padding(padding:const EdgeInsets.all(28),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+        const Icon(Icons.school_outlined,size:56,color:MaestroTheme.teal),
+        const SizedBox(height:12),Text('Maestro AI',textAlign:TextAlign.center,style:const TextStyle(fontSize:30,fontWeight:FontWeight.w700,color:MaestroTheme.navy)),
         const SizedBox(height:8),Text(create?'Crea il tuo profilo locale':'Accedi al tuo spazio di lavoro',textAlign:TextAlign.center),
         const SizedBox(height:20),
         if(create)TextField(controller:name,enabled:!busy,maxLength:80,decoration:const InputDecoration(labelText:'Nome docente',border:OutlineInputBorder()))
@@ -140,6 +141,6 @@ class _ProfileGateState extends State<ProfileGate>{
         if(widget.store.hasLegacy)const Padding(padding:EdgeInsets.only(top:12),child:Text('Archivio precedente conservato separatamente. Non viene importato automaticamente.')),
         const SizedBox(height:16),
         const Text('Versione dimostrativa: archivi nuovi cifrati. Non inserire dati reali. Configura il codice di recupero nelle impostazioni.',textAlign:TextAlign.center),
-      ]))))));
+      ]))))))));
   }
 }
