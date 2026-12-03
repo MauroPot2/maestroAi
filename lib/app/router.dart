@@ -8,7 +8,7 @@ import '../features/school/presentation/classes_page.dart';
 import 'workspace_shell.dart';
 import '../features/documents/presentation/documents_page.dart';
 import '../features/settings/presentation/security_page.dart';
-import 'workspace_placeholder.dart';
+import '../features/lessons/presentation/lessons_page.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final router = GoRouter(routes: [
@@ -21,7 +21,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         GoRoute(path: '/rubrics', builder: (_, _) => const RubricPage()),
         GoRoute(path: '/assistant', builder: (_, _) => const AssistantPage()),
         GoRoute(path: '/worksheets', builder: (_, _) => const DocumentsPage()),
-        GoRoute(path: '/lessons', builder: (_, _) => const WorkspacePlaceholder(title: 'Lezioni', description: 'Programmazione didattica in sviluppo.')),
+        GoRoute(path: '/lessons', builder: (_, _) => const LessonsPage()),
         GoRoute(path: '/archive', builder: (_, _) => const ClassesPage(archived: true)),
         GoRoute(path: '/settings', builder: (_, _) => const SecurityPage()),
       ],
