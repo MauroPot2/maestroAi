@@ -30,7 +30,10 @@ class DidacticBlock {
     if(kind==BlockKind.image){
       if(imageData.isEmpty||imageData.length>1400000)throw const FormatException('Immagine troppo grande o assente');
       final bytes=base64Decode(imageData);
-      if(bytes.length<8||bytes.length>1000000||bytes[0]!=137||bytes[1]!=80||bytes[2]!=78||bytes[3]!=71||bytes[4]!=13||bytes[5]!=10||bytes[6]!=26||bytes[7]!=10)throw const FormatException('Immagine PNG non valida');
+      if(bytes.length<24||bytes.length>1000000||bytes[0]!=137||bytes[1]!=80||bytes[2]!=78||bytes[3]!=71||bytes[4]!=13||bytes[5]!=10||bytes[6]!=26||bytes[7]!=10)throw const FormatException('Immagine PNG non valida');
+      final width=(bytes[16]<<24)|(bytes[17]<<16)|(bytes[18]<<8)|bytes[19];
+      final height=(bytes[20]<<24)|(bytes[21]<<16)|(bytes[22]<<8)|bytes[23];
+      if(width<1||height<1||width>1000||height>1000)throw const FormatException('Dimensioni immagine non valide');
     }else if(imageData.isNotEmpty){throw const FormatException('Immagine inattesa');}
     if(text.isEmpty||text.length>3000||answer.length>1500||points<0||points>100||options.length>6||options.any((v)=>v.isEmpty||v.length>300))throw const FormatException('Blocco non valido');
     if(kind==BlockKind.multipleChoice&&(options.length<2||options.toSet().length!=options.length||!options.contains(answer)))throw const FormatException('Opzioni non valide');
@@ -49,13 +52,13 @@ class DidacticDocument {
   final bool showName,showPoints,largePrint;
   final List<DidacticBlock> blocks;
   factory DidacticDocument.decode(String raw,{String? subject,int? grade,int? expectedCount}){
+    if(raw.length>6000000)throw const FormatException('Documento troppo grande');
     final j=jsonDecode(raw) as Map<String,dynamic>;
     final title=(j['title'] as String).trim();
     final instructions=(j['instructions'] as String).trim();
     final s=subject??(j['subject'] as String);
     final g=grade??(j['grade'] as int);
     final blocks=(j['blocks'] as List).map((v)=>DidacticBlock.fromJson(v as Map<String,dynamic>)).toList();
-    if(raw.length>6000000)throw const FormatException('Documento troppo grande');
     if(title.isEmpty||title.length>160||s.trim().isEmpty||g<1||g>5||instructions.length>2000||blocks.isEmpty||blocks.length>60)throw const FormatException('Documento non valido');
     if(expectedCount!=null&&blocks.where((b)=>b.isExercise).length!=expectedCount)throw const FormatException('Numero esercizi inatteso');
     return DidacticDocument(title:title,subject:s,grade:g,instructions:instructions,blocks:blocks,showName:j['showName'] as bool? ?? true,showPoints:j['showPoints'] as bool? ?? true,largePrint:j['largePrint'] as bool? ?? false);
